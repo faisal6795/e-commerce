@@ -2,19 +2,22 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { HomeIcon, LogOutIcon, PackageIcon, SettingsIcon, ShoppingCartIcon, TagsIcon } from "lucide-react"
+import { HomeIcon, LogOutIcon, MessageSquareIcon, PackageIcon, SettingsIcon, ShoppingCartIcon, TagIcon, TagsIcon } from "lucide-react"
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
 import { api } from "@/lib/api"
 
-const NAV = [
+type Item = { href: string; label: string; icon: typeof HomeIcon; exact?: boolean; flag?: string }
+const NAV: Item[] = [
   { href: "/admin", label: "Home", icon: HomeIcon, exact: true },
   { href: "/admin/products", label: "Products", icon: PackageIcon },
   { href: "/admin/categories", label: "Categories", icon: TagsIcon },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCartIcon },
+  { href: "/admin/coupons", label: "Coupons", icon: TagIcon, flag: "coupons" },
+  { href: "/admin/reviews", label: "Reviews", icon: MessageSquareIcon, flag: "reviews" },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ]
 
-export function AppSidebar({ storeName, userName }: { storeName: string; userName: string }) {
+export function AppSidebar({ storeName, userName, flags }: { storeName: string; userName: string; flags: Record<string, boolean> }) {
   const path = usePathname()
   const router = useRouter()
   const { setOpenMobile } = useSidebar()
@@ -25,7 +28,7 @@ export function AppSidebar({ storeName, userName }: { storeName: string; userNam
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV.map(({ href, label, icon: Icon, exact }) => (
+              {NAV.filter((n) => !n.flag || flags[n.flag]).map(({ href, label, icon: Icon, exact }) => (
                 <SidebarMenuItem key={href}>
                   <SidebarMenuButton isActive={exact ? path === href : path.startsWith(href)} render={<Link href={href} onClick={() => setOpenMobile(false)} />}>
                     <Icon />

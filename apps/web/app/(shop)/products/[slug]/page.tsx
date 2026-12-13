@@ -10,6 +10,9 @@ import { ProductGrid } from "@/components/shop/product-card"
 import { ProductImage, mediaUrl } from "@/components/shop/product-image"
 import { STORE_NAME } from "@/lib/api"
 import { getProduct } from "@/lib/catalog"
+import { getStoreFlags } from "@/lib/flags"
+import { ReviewsSection } from "@/components/features/reviews-section"
+import { WishlistButton } from "@/components/features/wishlist-button"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -22,6 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const p = await getProduct((await params).slug)
   if (!p) notFound()
+  const flags = await getStoreFlags()
   const def = p.variants.find((v) => v.isDefault) ?? p.variants[0]
   const stock = !p.inStock ? { label: "Out of stock", variant: "destructive" as const } : p.lowStock ? { label: `Only ${p.lowStock} left`, variant: "secondary" as const } : { label: "In stock", variant: "secondary" as const }
 
@@ -58,10 +62,13 @@ export default async function ProductPage({ params }: Props) {
           <Price pricePaise={def.pricePaise} compareAtPaise={def.compareAtPaise} size="lg" />
           <div><Badge variant={stock.variant}>{stock.label}</Badge></div>
           <AddToCart variants={p.variants} />
+          {flags.wishlist && <div><WishlistButton slug={p.slug} /></div>}
           <Separator />
           <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{p.description || "No description yet."}</p>
         </div>
       </div>
+
+      {flags.reviews && <ReviewsSection slug={p.slug} />}
 
       {p.related.length > 0 && (
         <section aria-labelledby="related" className="flex flex-col gap-4">

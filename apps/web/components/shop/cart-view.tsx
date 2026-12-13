@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCart } from "@/lib/use-cart"
+import { CouponBox } from "@/components/features/coupon-box"
 import { OrderSummary } from "./order-summary"
 import { ProductImage } from "./product-image"
 
@@ -64,6 +65,7 @@ export function CartView() {
         <Card className="h-fit">
           <CardHeader><CardTitle>Order summary</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-4">
+            <CouponBox cart={cart} />
             <OrderSummary totals={cart.totals} />
             <Button size="lg" disabled={cart.hasIssues} render={<Link href="/checkout" />} nativeButton={false}>Checkout</Button>
             {cart.hasIssues && <p className="text-xs text-muted-foreground">Resolve the items above to continue.</p>}

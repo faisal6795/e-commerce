@@ -4,9 +4,10 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 
-const TABS = [["/account/orders", "Orders"], ["/account/addresses", "Addresses"], ["/account/profile", "Profile"]] as const
+const ALL = [["/account/orders", "Orders"], ["/account/addresses", "Addresses"], ["/account/profile", "Profile"]] as const
 
-export function AccountNav() {
+export function AccountNav({ wishlist }: { wishlist: boolean }) {
+  const TABS = wishlist ? [...ALL.slice(0, 2), ["/account/wishlist", "Wishlist"] as const, ALL[2]] : ALL
   const path = usePathname()
   return (
     <nav aria-label="Account" className="flex gap-1 overflow-x-auto border-b">
