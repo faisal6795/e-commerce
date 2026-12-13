@@ -128,3 +128,16 @@ export async function buyerWithCart(slug: string, email: string, items: [variant
   for (const [variantId, quantity] of items) await c.post("/cart/items", { variantId, quantity })
   return c
 }
+
+export async function adminFor(storeId: string, email = `admin-${storeId.slice(0, 6)}@example.com`) {
+  await makeStaff("admin", email, storeId)
+  const c = client()
+  const r = await c.post("/staff/auth/login", { email, password: PASSWORD })
+  if (r.status !== 200) throw new Error("admin login failed")
+  return c
+}
+
+export const prod = (o: { title?: string; slug?: string; sku?: string; price?: number; compareAt?: number | null; stock?: number; categoryId?: string | null; imageKeys?: string[] } = {}) => ({
+  title: o.title ?? "Test Product", slug: o.slug ?? "test-product", description: "A fine product", categoryId: o.categoryId ?? null, imageKeys: o.imageKeys ?? [], isFeatured: false,
+  variant: { sku: o.sku ?? "SKU-1", pricePaise: o.price ?? 10000, compareAtPaise: o.compareAt ?? null, taxBps: 1800 }, stock: o.stock ?? 5,
+})

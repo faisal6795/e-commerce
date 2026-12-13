@@ -67,7 +67,8 @@ export async function cancelPendingOrder(d1: D1Database, orderId: string): Promi
 }
 
 /** Cron: cancel unpaid orders past their expiry and release their stock. */
-export async function expireStaleOrders(d1: D1Database, limit = 100) {
+// Small batch: Workers Free allows ~50 D1 queries per invocation and each order costs two. The cron runs every 10 min.
+export async function expireStaleOrders(d1: D1Database, limit = 15) {
   const { results } = await d1.prepare("SELECT id FROM orders WHERE status = 'pending' AND expires_at < ? LIMIT ?").bind(Date.now(), limit).all<{ id: string }>()
   let n = 0
   for (const o of results) if (await cancelPendingOrder(d1, o.id)) n++

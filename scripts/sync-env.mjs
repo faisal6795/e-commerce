@@ -2,7 +2,7 @@
 // Run: node --env-file=.env scripts/sync-env.mjs
 import { writeFileSync } from "node:fs"
 
-const KEYS = ["APP_URL", "SESSION_SECRET", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "BREVO_API_KEY", "EMAIL_FROM", "EMAIL_FROM_NAME"]
+const KEYS = ["APP_URL", "SESSION_SECRET", "REVALIDATE_SECRET", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "BREVO_API_KEY", "EMAIL_FROM", "EMAIL_FROM_NAME"]
 const lines = KEYS.filter((k) => process.env[k]).map((k) => `${k}=${process.env[k]}`)
 if (!process.env.SESSION_SECRET) {
   console.error("SESSION_SECRET is missing in .env")

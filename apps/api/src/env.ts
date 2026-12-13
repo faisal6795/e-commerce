@@ -6,6 +6,7 @@ export type Env = {
   IMAGES: R2Bucket
   APP_URL: string
   SESSION_SECRET: string
+  REVALIDATE_SECRET?: string
   RAZORPAY_KEY_ID?: string
   RAZORPAY_KEY_SECRET?: string
   RAZORPAY_WEBHOOK_SECRET?: string

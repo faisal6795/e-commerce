@@ -64,3 +64,15 @@ export const requireStaff = (...roles: Array<"superadmin" | "admin">) =>
     c.set("staff", { id: u.id, email: u.email, name: u.name, role: u.role, storeId: u.storeId })
     await next()
   })
+
+/**
+ * Binds an admin's request to THEIR store (from the staff record, never from client input). Everything under /admin
+ * reads `c.get("store")`. Superadmin access to a chosen store is added in Phase 9, validated server-side.
+ */
+export const adminStore = createMiddleware<AppEnv>(async (c, next) => {
+  const storeId = c.get("staff").storeId
+  const [store] = storeId ? await getDb(c.env.DB).select().from(schema.stores).where(eq(schema.stores.id, storeId)).limit(1) : []
+  if (!store) return fail(c, 403, "forbidden", "No store is linked to this account")
+  c.set("store", store)
+  await next()
+})

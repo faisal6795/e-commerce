@@ -5,6 +5,7 @@ import { MAX_LINE_QTY, priceCart, type CartDto, type CartLineDto } from "@ecom/s
 import { loadCustomer } from "../auth/middleware"
 import { getDb, schema } from "../db"
 import type { AppEnv } from "../env"
+import { loadFlags } from "./flags"
 
 const { carts, cartItems, productVariants: V, products: P } = schema
 const CART_COOKIE = "ecom_cart"
@@ -62,6 +63,13 @@ export async function mergeGuestCart(c: Context<AppEnv>, customerId: string) {
   ])
 }
 
+/** Flat shipping always applies; the free-shipping threshold belongs to the `advanced_shipping_tax` feature. */
+export async function shippingRules(c: Context<AppEnv>) {
+  const store = c.get("store")
+  const flags = await loadFlags(c.env.DB, store.id)
+  return { flatShippingPaise: store.flatShippingPaise, freeShippingOverPaise: flags.advanced_shipping_tax ? store.freeShippingOverPaise : null }
+}
+
 export type CartRow = {
   variantId: string; productId: string; productSlug: string; title: string; variantTitle: string; sku: string; imageKeys: string[]
   price: number; taxBps: number; stock: number; published: boolean; deleted: number | null; quantity: number
@@ -85,8 +93,7 @@ export const classify = (r: CartRow): CartLineDto["issue"] =>
 
 /** Builds the cart view from LIVE catalog data; client-supplied prices never exist in this path. */
 export async function buildCart(c: Context<AppEnv>, cartId: string | null): Promise<CartDto> {
-  const store = c.get("store")
-  const shipping = { flatShippingPaise: store.flatShippingPaise, freeShippingOverPaise: store.freeShippingOverPaise }
+  const shipping = await shippingRules(c)
   if (!cartId) return { lines: [], totals: priceCart({ lines: [], ...shipping }), itemCount: 0, hasIssues: false }
   const rows = await loadCartRows(c, cartId)
   const lines: CartLineDto[] = rows.map((r) => ({

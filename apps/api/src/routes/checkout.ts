@@ -4,7 +4,7 @@ import { MAX_SAVED_ADDRESSES, createOrderSchema, verifyPaymentSchema } from "@ec
 import { requireCustomer, withStore } from "../auth/middleware"
 import { getDb, isCheckViolation, schema } from "../db"
 import type { AppEnv } from "../env"
-import { classify, loadCartRows, resolveCart } from "../lib/cart"
+import { classify, loadCartRows, resolveCart, shippingRules } from "../lib/cart"
 import { priceCart } from "@ecom/shared"
 import { body, fail } from "../lib/http"
 import { cancelPendingOrder, createPendingOrder, markPaid, OutOfStockError } from "../lib/orders"
@@ -29,8 +29,7 @@ checkout.post("/orders", body(createOrderSchema), async (c) => {
 
   const totals = priceCart({
     lines: rows.map((r) => ({ unitPricePaise: r.price, taxBps: r.taxBps, quantity: r.quantity })),
-    flatShippingPaise: store.flatShippingPaise,
-    freeShippingOverPaise: store.freeShippingOverPaise,
+    ...(await shippingRules(c)),
   })
   if (totals.totalPaise < 100) return fail(c, 409, "amount_too_small", "The order total is below the minimum payable amount")
 
