@@ -12,7 +12,7 @@ import { audit, revalidateStorefront } from "../lib/revalidate"
  * so new ones start with stock 0 (shown as sold out) until the admin adds stock.
  */
 export const adminVariants = new Hono<AppEnv>()
-const gate = [requireStaff("admin"), adminStore, requireFlag("product_variants")] as const // per route: a wildcard here would also gate every admin route mounted after this router
+const gate = [requireStaff("admin", "superadmin"), adminStore, requireFlag("product_variants")] as const // per route: a wildcard here would also gate every admin route mounted after this router
 
 type Row = { id: string; title: string; options: string; sku: string; price_paise: number; compare_at_paise: number | null; tax_bps: number; stock: number; low_stock_threshold: number; is_default: number }
 const dto = (r: Row): AdminVariantDto => ({ id: r.id, title: r.title, options: JSON.parse(r.options || "{}"), sku: r.sku, pricePaise: r.price_paise, compareAtPaise: r.compare_at_paise, taxBps: r.tax_bps, stock: r.stock, lowStockThreshold: r.low_stock_threshold, isDefault: r.is_default === 1 })

@@ -19,6 +19,7 @@ import { reviews } from "./routes/reviews"
 import { staffAuth } from "./routes/staff-auth"
 import { webhooks } from "./routes/webhooks"
 import { wishlist } from "./routes/wishlist"
+import { superadminTools } from "./routes/superadmin-tools"
 import { superadmin } from "./routes/superadmin"
 
 export type { Env }
@@ -39,6 +40,7 @@ app.get("/health", (c) => c.json({ ok: true }))
 app.route("/auth", customerAuth)
 app.route("/staff/auth", staffAuth)
 app.route("/superadmin", superadmin)
+app.route("/superadmin", superadminTools)
 app.route("/flags", shopFlags)
 app.route("/catalog", catalog)
 app.route("/cart", cart)

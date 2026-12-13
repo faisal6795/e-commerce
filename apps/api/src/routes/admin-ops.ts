@@ -12,7 +12,7 @@ import { transitionOrder } from "../lib/order-admin"
 import { emails, sendEmail } from "../lib/email"
 
 export const adminOps = new Hono<AppEnv>()
-adminOps.use("*", requireStaff("admin"), adminStore)
+adminOps.use("*", requireStaff("admin", "superadmin"), adminStore)
 
 // ---- uploads ----
 adminOps.post("/uploads", async (c) => {

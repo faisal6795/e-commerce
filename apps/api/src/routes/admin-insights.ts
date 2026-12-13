@@ -7,7 +7,7 @@ import { body, fail } from "../lib/http"
 import { audit, revalidateStorefront } from "../lib/revalidate"
 
 export const adminInsights = new Hono<AppEnv>()
-adminInsights.use("*", requireStaff("admin"), adminStore)
+adminInsights.use("*", requireStaff("admin", "superadmin"), adminStore)
 
 const PAID = "('paid','processing','shipped','delivered')"
 const DAY = 86_400_000

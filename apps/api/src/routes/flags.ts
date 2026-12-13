@@ -1,5 +1,5 @@
 import { Hono } from "hono"
-import { requireStaff, withStore } from "../auth/middleware"
+import { adminStore, requireStaff, withStore } from "../auth/middleware"
 import type { AppEnv } from "../env"
 import { loadFlags } from "../lib/flags"
 
@@ -9,4 +9,4 @@ shopFlags.get("/", withStore, async (c) => c.json({ flags: await loadFlags(c.env
 
 /** The same, for the signed-in admin's own store. */
 export const adminFlags = new Hono<AppEnv>()
-adminFlags.get("/", requireStaff("admin"), async (c) => c.json({ flags: await loadFlags(c.env.DB, c.get("staff").storeId!) }))
+adminFlags.get("/", requireStaff("admin", "superadmin"), adminStore, async (c) => c.json({ flags: await loadFlags(c.env.DB, c.get("store").id) }))

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { forgotPasswordSchema, loginSchema, resetPasswordSchema } from "@ecom/shared"
-import { clearSessionCookie, requireStaff, sessionCookie, setSessionCookie } from "../auth/middleware"
+import { clearSessionCookie, requireStaff, sessionCookie, setSessionCookie, viewedStore } from "../auth/middleware"
 import { consumeToken, createSession, destroyAllSessions, destroySession, issueToken } from "../auth/service"
 import { hashPassword, verifyPassword } from "../crypto"
 import { getDb, schema } from "../db"
@@ -35,7 +35,10 @@ staffAuth.post("/logout", async (c) => {
   return c.json({ ok: true })
 })
 
-staffAuth.get("/me", requireStaff("superadmin", "admin"), (c) => c.json({ user: c.get("staff") }))
+staffAuth.get("/me", requireStaff("superadmin", "admin"), async (c) => {
+  const v = c.get("staff").role === "superadmin" ? await viewedStore(c) : null
+  return c.json({ user: c.get("staff"), viewingStore: v ? { id: v.id, name: v.name, slug: v.slug } : null })
+})
 
 staffAuth.post("/forgot-password", body(forgotPasswordSchema), async (c) => {
   const { email } = c.req.valid("json")

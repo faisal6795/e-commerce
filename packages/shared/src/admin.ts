@@ -89,3 +89,6 @@ export const DEFAULT_HOME = (storeName: string): HomeConfig => ({
   hero: { title: `Everyday essentials from ${storeName}`, subtitle: "Quality products at fair prices, delivered to your door.", ctaLabel: "Shop all products", ctaHref: "/products" },
   sections: [{ type: "categories", visible: true }, { type: "featured", visible: true }, { type: "new", visible: true }],
 })
+
+export const viewStoreSchema = z.object({ storeId: z.string().min(10).max(64) })
+export const customerStatusSchema = z.object({ status: z.enum(["active", "blocked"]) })

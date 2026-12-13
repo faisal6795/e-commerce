@@ -10,7 +10,7 @@ import {
 import { audit, revalidateStorefront } from "../lib/revalidate"
 
 export const adminCatalog = new Hono<AppEnv>()
-adminCatalog.use("*", requireStaff("admin"), adminStore)
+adminCatalog.use("*", requireStaff("admin", "superadmin"), adminStore)
 
 const row = (p: ProductRec): AdminProductRow => {
   const e = effectiveOf(p)

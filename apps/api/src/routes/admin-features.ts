@@ -9,7 +9,7 @@ import { audit } from "../lib/revalidate"
 
 /** Admin screens for optional features. Each group is gated by its flag, so a store without the feature gets 403 here too. */
 export const adminFeatures = new Hono<AppEnv>()
-adminFeatures.use("*", requireStaff("admin"), adminStore)
+adminFeatures.use("*", requireStaff("admin", "superadmin"), adminStore)
 
 // ---- coupons ----
 type Row = { id: string; code: string; type: "percent" | "fixed"; value: number; min_subtotal_paise: number; max_uses: number | null; used_count: number; starts_at: number | null; expires_at: number | null; is_active: number }

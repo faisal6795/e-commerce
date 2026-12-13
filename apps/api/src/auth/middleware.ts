@@ -65,14 +65,24 @@ export const requireStaff = (...roles: Array<"superadmin" | "admin">) =>
     await next()
   })
 
+export const VIEW_STORE_COOKIE = "ecom_view_store"
+
+/** The store a superadmin has chosen to manage. Always re-validated against the database, never trusted. */
+export async function viewedStore(c: Context<AppEnv>) {
+  const id = getCookie(c, VIEW_STORE_COOKIE)
+  if (!id) return null
+  const [store] = await getDb(c.env.DB).select().from(schema.stores).where(eq(schema.stores.id, id)).limit(1)
+  return store ?? null
+}
+
 /**
- * Binds an admin's request to THEIR store (from the staff record, never from client input). Everything under /admin
- * reads `c.get("store")`. Superadmin access to a chosen store is added in Phase 9, validated server-side.
+ * Binds an /admin request to a store. Admins: THEIR store (from the staff record). Superadmin: the store they chose
+ * to manage (cookie, validated against the database). Client input never selects the store for an admin.
  */
 export const adminStore = createMiddleware<AppEnv>(async (c, next) => {
-  const storeId = c.get("staff").storeId
-  const [store] = storeId ? await getDb(c.env.DB).select().from(schema.stores).where(eq(schema.stores.id, storeId)).limit(1) : []
-  if (!store) return fail(c, 403, "forbidden", "No store is linked to this account")
+  const staff = c.get("staff")
+  const store = staff.role === "superadmin" ? await viewedStore(c) : staff.storeId ? (await getDb(c.env.DB).select().from(schema.stores).where(eq(schema.stores.id, staff.storeId)).limit(1))[0] : null
+  if (!store) return staff.role === "superadmin" ? fail(c, 400, "no_store_selected", "Choose a store to manage first") : fail(c, 403, "forbidden", "No store is linked to this account")
   c.set("store", store)
   await next()
 })
