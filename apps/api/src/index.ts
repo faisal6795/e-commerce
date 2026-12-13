@@ -4,6 +4,7 @@ import type { AppEnv, Env } from "./env"
 import { expireStaleOrders } from "./lib/orders"
 import { purgeRateLimits } from "./lib/rate-limit"
 import { checkout } from "./routes/checkout"
+import { account } from "./routes/account"
 import { cart } from "./routes/cart"
 import { catalog } from "./routes/catalog"
 import { customerAuth } from "./routes/customer-auth"
@@ -34,6 +35,7 @@ app.route("/superadmin", superadmin)
 app.route("/flags", shopFlags)
 app.route("/catalog", catalog)
 app.route("/cart", cart)
+app.route("/account", account)
 app.route("/checkout", checkout)
 app.route("/webhooks", webhooks)
 app.route("/media", media)

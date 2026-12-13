@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
-import { createOrderSchema, verifyPaymentSchema } from "@ecom/shared"
+import { MAX_SAVED_ADDRESSES, createOrderSchema, verifyPaymentSchema } from "@ecom/shared"
 import { requireCustomer, withStore } from "../auth/middleware"
 import { getDb, isCheckViolation, schema } from "../db"
 import type { AppEnv } from "../env"
@@ -60,7 +60,9 @@ checkout.post("/orders", body(createOrderSchema), async (c) => {
   }
 
   if (saveAddress) {
-    await db.insert(schema.addresses).values({ storeId: store.id, customerId: customer.id, ...address, isDefault: false })
+    const have = await db.select({ line1: schema.addresses.line1, postalCode: schema.addresses.postalCode }).from(schema.addresses).where(and(eq(schema.addresses.storeId, store.id), eq(schema.addresses.customerId, customer.id)))
+    const dup = have.some((a) => a.line1 === address.line1 && a.postalCode === address.postalCode)
+    if (!dup && have.length < MAX_SAVED_ADDRESSES) await db.insert(schema.addresses).values({ storeId: store.id, customerId: customer.id, ...address, isDefault: have.length === 0 })
   }
   return c.json({ orderId: order.id, number: order.number, razorpayOrderId: rzp.id, keyId: c.env.RAZORPAY_KEY_ID, amountPaise: totals.totalPaise, currency: "INR", email: customer.email, name: address.fullName, phone: address.phone }, 201)
 })

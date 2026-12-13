@@ -46,3 +46,8 @@ export const verifyPaymentSchema = z.object({
   razorpay_payment_id: z.string().min(5).max(64),
   razorpay_signature: z.string().min(20).max(128),
 })
+
+export const updateProfileSchema = z.object({ name: nameSchema, phone: z.union([phoneSchema, z.literal("")]).optional() })
+export const changePasswordSchema = z.object({ currentPassword: z.string().min(1, "Enter your current password").max(128), newPassword: passwordSchema })
+export const savedAddressSchema = addressSchema.extend({ label: z.string().trim().max(30).optional(), isDefault: z.boolean().optional() })
+export const MAX_SAVED_ADDRESSES = 10
