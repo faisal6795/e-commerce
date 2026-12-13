@@ -9,6 +9,7 @@ import { loadFlags } from "../lib/flags"
 import { loadCategories, loadProducts } from "../lib/publish"
 import { audit } from "../lib/revalidate"
 import { transitionOrder } from "../lib/order-admin"
+import { emails, sendEmail } from "../lib/email"
 
 export const adminOps = new Hono<AppEnv>()
 adminOps.use("*", requireStaff("admin"), adminStore)
@@ -74,6 +75,10 @@ adminOps.post("/orders/:id/status", async (c) => {
   const r = await transitionOrder(c.env.DB, c.get("store").id, c.req.param("id"), parsed.data.status, parsed.data.trackingNumber)
   if (r.error) return fail(c, r.error.status, r.error.code, r.error.message)
   await audit(c, "order.status", "order", c.req.param("id"), { to: parsed.data.status })
+  if ((r.status === "shipped" || r.status === "delivered") && (await loadFlags(c.env.DB, c.get("store").id)).order_status_emails) {
+    const o = await c.env.DB.prepare("SELECT number, email, tracking_number FROM orders WHERE id = ?").bind(c.req.param("id")).first<{ number: number; email: string; tracking_number: string | null }>()
+    if (o) await sendEmail(c.env, { to: o.email, ...(r.status === "shipped" ? emails.orderShipped(c.get("store").name, o.number, o.tracking_number ?? "") : emails.orderDelivered(c.get("store").name, o.number)) })
+  }
   return c.json({ status: r.status })
 })
 

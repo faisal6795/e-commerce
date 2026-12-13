@@ -4,6 +4,7 @@ import type { AppEnv, Env } from "./env"
 import { expireStaleOrders } from "./lib/orders"
 import { purgeRateLimits } from "./lib/rate-limit"
 import { checkout } from "./routes/checkout"
+import { adminVariants } from "./routes/admin-variants"
 import { adminFeatures } from "./routes/admin-features"
 import { adminOps } from "./routes/admin-ops"
 import { adminCatalog } from "./routes/admin-catalog"
@@ -48,6 +49,7 @@ app.route("/admin/flags", adminFlags)
 app.route("/admin", adminCatalog)
 app.route("/admin", adminOps)
 app.route("/admin", adminFeatures)
+app.route("/admin", adminVariants)
 app.route("/reviews", reviews)
 app.route("/wishlist", wishlist)
 

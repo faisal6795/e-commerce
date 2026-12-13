@@ -78,4 +78,19 @@ ${t.discount ? `<tr><td>Discount</td><td style="text-align:right">-${esc(t.disco
     html: `<p>A payment (<code>${esc(paymentId)}</code>) arrived after order #${number} had expired and its items sold out. Please refund it in the Razorpay dashboard and contact the customer.</p>`,
     text: `A payment (${paymentId}) arrived after order #${number} had expired and its items sold out. Please refund it in the Razorpay dashboard and contact the customer.`,
   }),
+  orderShipped: (store: string, number: number, tracking: string): Omit<Mail, "to"> => ({
+    subject: `Order #${number} has shipped`,
+    html: `<p>Good news! Your order <strong>#${number}</strong> from ${esc(store)} is on its way.</p><p>Tracking number: <strong>${esc(tracking)}</strong></p>`,
+    text: `Your order #${number} from ${store} is on its way. Tracking number: ${tracking}`,
+  }),
+  orderDelivered: (store: string, number: number): Omit<Mail, "to"> => ({
+    subject: `Order #${number} was delivered`,
+    html: `<p>Your order <strong>#${number}</strong> from ${esc(store)} has been delivered. We hope you enjoy it!</p>`,
+    text: `Your order #${number} from ${store} has been delivered. We hope you enjoy it!`,
+  }),
+  lowStock: (store: string, items: { title: string; sku: string; stock: number }[]): Omit<Mail, "to"> => ({
+    subject: `Low stock at ${store}`,
+    html: `<p>These items are running low:</p><ul>${items.map((i) => `<li>${esc(i.title)} (${esc(i.sku)}): <strong>${i.stock}</strong> left</li>`).join("")}</ul>`,
+    text: `These items are running low:\n${items.map((i) => `${i.title} (${i.sku}): ${i.stock} left`).join("\n")}`,
+  }),
 }

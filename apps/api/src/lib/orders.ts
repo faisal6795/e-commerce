@@ -2,6 +2,7 @@ import { formatINR, type AddressInput, type PriceResult } from "@ecom/shared"
 import type { CartRow } from "./cart"
 import { emails, sendEmail } from "./email"
 import type { Env } from "../env"
+import { loadFlags } from "./flags"
 
 export const ORDER_TTL_MS = 45 * 60_000 // generous: a slow UPI approval must still find its order alive
 
@@ -140,6 +141,7 @@ async function afterPaid(env: Env, o: OrderRow) {
     d1.prepare("SELECT subtotal_paise, discount_paise, shipping_paise, total_paise, shipping_address FROM orders WHERE id = ?").bind(o.id).first<{ subtotal_paise: number; discount_paise: number; shipping_paise: number; total_paise: number; shipping_address: string }>(),
   ])
   if (!store || !tot) return
+  await alertLowStock(env, o, store.name)
   await sendEmail(env, {
     to: o.email,
     ...emails.orderConfirmation(store.name, o.number, items.results.map((i) => ({ title: `${i.product_title}${i.variant_title === "Default" ? "" : ` (${i.variant_title})`}`, qty: i.quantity, line: formatINR(i.unit_price_paise * i.quantity) })), {
@@ -152,4 +154,19 @@ async function afterPaid(env: Env, o: OrderRow) {
 async function notifyStoreRefund(env: Env, o: OrderRow, paymentId: string) {
   const { results } = await env.DB.prepare("SELECT email FROM staff WHERE store_id = ? AND status = 'active'").bind(o.store_id).all<{ email: string }>()
   for (const a of results) await sendEmail(env, { to: a.email, ...emails.refundNeeded(o.number, paymentId) })
+}
+
+/**
+ * Emails the store admins when THIS order pushed a variant from above its threshold to at/below it (so one email per
+ * crossing, no state needed). Stock was already reduced when the order was created.
+ */
+async function alertLowStock(env: Env, o: OrderRow, storeName: string) {
+  if (!(await loadFlags(env.DB, o.store_id)).low_stock_alerts) return
+  const { results } = await env.DB.prepare(
+    `SELECT p.title, v.sku, v.stock FROM order_items i JOIN product_variants v ON v.id = i.variant_id JOIN products p ON p.id = v.product_id
+     WHERE i.order_id = ? AND v.stock <= v.low_stock_threshold AND v.stock + i.quantity > v.low_stock_threshold`,
+  ).bind(o.id).all<{ title: string; sku: string; stock: number }>()
+  if (!results.length) return
+  const admins = await env.DB.prepare("SELECT email FROM staff WHERE store_id = ? AND status = 'active'").bind(o.store_id).all<{ email: string }>()
+  for (const a of admins.results) await sendEmail(env, { to: a.email, ...emails.lowStock(storeName, results) })
 }

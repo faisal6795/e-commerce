@@ -59,3 +59,15 @@ export const reviewSchema = z.object({ productSlug: z.string().min(1).max(100), 
 export const reviewStatusSchema = z.object({ status: z.enum(["approved", "rejected", "pending"]) })
 export type ReviewDto = { id: string; rating: number; title: string | null; body: string | null; author: string; isVerifiedBuyer: boolean; createdAt: number }
 export type ReviewSummary = { average: number; count: number; distribution: Record<1 | 2 | 3 | 4 | 5, number> }
+
+export const variantSchema = z.object({
+  title: z.string().trim().min(1, "Enter a name like Large / Blue").max(60),
+  options: z.record(z.string().trim().min(1).max(30), z.string().trim().min(1).max(30)).default({}),
+  sku: z.string().trim().min(1, "Enter a SKU").max(60),
+  pricePaise: z.number().int().min(0).max(100_000_000),
+  compareAtPaise: z.number().int().min(0).max(100_000_000).nullable(),
+  taxBps: z.number().int().min(0).max(2800),
+  lowStockThreshold: z.number().int().min(0).max(100_000),
+})
+export const createVariantSchema = variantSchema.extend({ stock: z.number().int().min(0).max(1_000_000) })
+export type AdminVariantDto = { id: string; title: string; options: Record<string, string>; sku: string; pricePaise: number; compareAtPaise: number | null; taxBps: number; stock: number; lowStockThreshold: number; isDefault: boolean }

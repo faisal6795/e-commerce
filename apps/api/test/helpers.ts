@@ -4,9 +4,11 @@ import { vi } from "vitest"
 import { hashPassword } from "../src/crypto"
 import { clearFlagCache } from "../src/lib/flags"
 
+let rzpSeq = 0
 export const PASSWORD = "correct-horse-battery"
 
 export async function resetDb() {
+  rzpSeq = 0
   clearFlagCache()
   for (const t of ["wishlist_items", "reviews", "coupons", "payment_events", "order_items", "orders", "cart_items", "carts", "addresses", "product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
 }
@@ -64,6 +66,7 @@ export function captureEmails() {
       return m[1]
     },
     count: () => spy.mock.calls.filter((c) => String(c[0]).includes("[email:console]")).length,
+    lines: () => spy.mock.calls.map((c) => String(c[0])).filter((l) => l.includes("[email:console]")),
     restore: () => spy.mockRestore(),
   }
 }
@@ -104,7 +107,6 @@ export async function hmac(secret: string, msg: string) {
 /** Stubs ONLY outbound Razorpay calls; everything else passes through. Returns the recorded calls. */
 export function mockRazorpay(opts: { failCreate?: boolean; payment?: (id: string) => object } = {}) {
   const real = globalThis.fetch
-  let n = 0
   const calls: { url: string; method: string }[] = []
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input instanceof Request ? input.url : input)
@@ -113,7 +115,7 @@ export function mockRazorpay(opts: { failCreate?: boolean; payment?: (id: string
     if (url.endsWith("/v1/orders")) {
       if (opts.failCreate) return new Response("{}", { status: 500 })
       const b = JSON.parse(String(init?.body))
-      return Response.json({ id: `order_test${++n}`, amount: b.amount, currency: "INR" })
+      return Response.json({ id: `order_test${++rzpSeq}`, amount: b.amount, currency: "INR" })
     }
     const id = decodeURIComponent(url.split("/payments/")[1])
     return Response.json(opts.payment?.(id) ?? { id, status: "captured" })
