@@ -11,3 +11,12 @@ export async function hmacHex(secret: string, value: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
   return toHex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)))
 }
+
+/** Constant-time string comparison for signatures and secrets. */
+export function safeEqual(a: string, b: string) {
+  const x = new TextEncoder().encode(a)
+  const y = new TextEncoder().encode(b)
+  let diff = x.length ^ y.length
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ (y[i] ?? 0)
+  return diff === 0
+}

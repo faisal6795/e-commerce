@@ -3,7 +3,7 @@ import type { Context } from "hono"
 import type { ZodType } from "zod"
 import type { AppEnv } from "../env"
 
-export const fail = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 429 | 500, code: string, message: string) =>
+export const fail = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 429 | 500 | 502 | 503, code: string, message: string) =>
   c.json({ error: { code, message } }, status)
 
 /** JSON body validator with a uniform error shape. */

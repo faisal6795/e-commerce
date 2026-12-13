@@ -1,13 +1,16 @@
 import { Hono } from "hono"
 import { secureHeaders } from "hono/secure-headers"
 import type { AppEnv, Env } from "./env"
+import { expireStaleOrders } from "./lib/orders"
 import { purgeRateLimits } from "./lib/rate-limit"
+import { checkout } from "./routes/checkout"
 import { cart } from "./routes/cart"
 import { catalog } from "./routes/catalog"
 import { customerAuth } from "./routes/customer-auth"
 import { adminFlags, shopFlags } from "./routes/flags"
 import { media } from "./routes/media"
 import { staffAuth } from "./routes/staff-auth"
+import { webhooks } from "./routes/webhooks"
 import { superadmin } from "./routes/superadmin"
 
 export type { Env }
@@ -31,6 +34,8 @@ app.route("/superadmin", superadmin)
 app.route("/flags", shopFlags)
 app.route("/catalog", catalog)
 app.route("/cart", cart)
+app.route("/checkout", checkout)
+app.route("/webhooks", webhooks)
 app.route("/media", media)
 app.route("/admin/flags", adminFlags)
 
@@ -43,7 +48,6 @@ app.onError((e, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(purgeRateLimits(env.DB))
-    // Phase 5: expire unpaid orders and release stock.
+    ctx.waitUntil(Promise.all([purgeRateLimits(env.DB), expireStaleOrders(env.DB)]))
   },
 } satisfies ExportedHandler<Env>

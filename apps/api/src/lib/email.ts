@@ -54,4 +54,28 @@ export const emails = {
     subject: `You have been invited to manage ${store}`,
     ...layout(store, "Set up your admin account", `Hi ${name}, you have been invited to manage ${store}.`, "Set your password", url, "This invitation expires in 7 days."),
   }),
+  orderConfirmation: (
+    store: string,
+    number: number,
+    items: { title: string; qty: number; line: string }[],
+    t: { subtotal: string; shipping: string; total: string; discount: string | null; address: { fullName: string; line1: string; line2?: string; city: string; state: string; postalCode: string } },
+  ): Omit<Mail, "to"> => {
+    const a = t.address
+    const addr = [a.fullName, a.line1, a.line2, `${a.city}, ${a.state} ${a.postalCode}`].filter(Boolean).join(", ")
+    const rows = items.map((i) => `<tr><td style="padding:4px 0">${esc(i.title)} × ${i.qty}</td><td style="text-align:right">${esc(i.line)}</td></tr>`).join("")
+    const html = `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px"><h2>Thanks for your order #${number}</h2>
+<p>We have received your payment and are getting your order ready.</p><table style="width:100%;border-collapse:collapse">${rows}
+<tr><td style="padding-top:8px;border-top:1px solid #ddd">Subtotal</td><td style="text-align:right;border-top:1px solid #ddd">${esc(t.subtotal)}</td></tr>
+${t.discount ? `<tr><td>Discount</td><td style="text-align:right">-${esc(t.discount)}</td></tr>` : ""}
+<tr><td>Shipping</td><td style="text-align:right">${esc(t.shipping)}</td></tr>
+<tr><td><strong>Total (incl. taxes)</strong></td><td style="text-align:right"><strong>${esc(t.total)}</strong></td></tr></table>
+<p style="color:#666">Shipping to: ${esc(addr)}</p><p style="color:#999;font-size:12px">${esc(store)}</p></div>`
+    const text = `Thanks for your order #${number}\n\n${items.map((i) => `${i.title} x ${i.qty}  ${i.line}`).join("\n")}\n\nSubtotal ${t.subtotal}\n${t.discount ? `Discount -${t.discount}\n` : ""}Shipping ${t.shipping}\nTotal ${t.total}\n\nShipping to: ${addr}\n${store}`
+    return { subject: `Order #${number} confirmed`, html, text }
+  },
+  refundNeeded: (number: number, paymentId: string): Omit<Mail, "to"> => ({
+    subject: `Action needed: refund payment for order #${number}`,
+    html: `<p>A payment (<code>${esc(paymentId)}</code>) arrived after order #${number} had expired and its items sold out. Please refund it in the Razorpay dashboard and contact the customer.</p>`,
+    text: `A payment (${paymentId}) arrived after order #${number} had expired and its items sold out. Please refund it in the Razorpay dashboard and contact the customer.`,
+  }),
 }

@@ -29,3 +29,20 @@ export const setFlagSchema = z.object({ enabled: z.boolean() })
 
 export const addToCartSchema = z.object({ variantId: z.string().min(10).max(64), quantity: z.number().int().min(1).max(10).default(1) })
 export const setQtySchema = z.object({ quantity: z.number().int().min(0).max(10) })
+
+export const addressSchema = z.object({
+  fullName: nameSchema,
+  phone: phoneSchema,
+  line1: z.string().trim().min(3, "Enter your address").max(200),
+  line2: z.string().trim().max(200).optional(),
+  city: z.string().trim().min(2, "Enter your city").max(80),
+  state: z.string().trim().min(2, "Enter your state").max(80),
+  postalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a 6-digit PIN code"),
+})
+export type AddressInput = z.infer<typeof addressSchema>
+export const createOrderSchema = z.object({ address: addressSchema, saveAddress: z.boolean().optional() })
+export const verifyPaymentSchema = z.object({
+  razorpay_order_id: z.string().min(5).max(64),
+  razorpay_payment_id: z.string().min(5).max(64),
+  razorpay_signature: z.string().min(20).max(128),
+})

@@ -62,36 +62,39 @@ export async function mergeGuestCart(c: Context<AppEnv>, customerId: string) {
   ])
 }
 
-/** Builds the cart view from LIVE catalog data; client-supplied prices never exist in this path. */
-export async function buildCart(c: Context<AppEnv>, cartId: string | null): Promise<CartDto> {
-  const store = c.get("store")
-  const empty = priceCart({ lines: [], flatShippingPaise: store.flatShippingPaise, freeShippingOverPaise: store.freeShippingOverPaise })
-  if (!cartId) return { lines: [], totals: empty, itemCount: 0, hasIssues: false }
-  const rows = await getDb(c.env.DB)
+export type CartRow = {
+  variantId: string; productId: string; productSlug: string; title: string; variantTitle: string; sku: string; imageKeys: string[]
+  price: number; taxBps: number; stock: number; published: boolean; deleted: number | null; quantity: number
+}
+
+export async function loadCartRows(c: Context<AppEnv>, cartId: string): Promise<CartRow[]> {
+  return getDb(c.env.DB)
     .select({
-      variantId: V.id, productSlug: P.slug, title: P.title, variantTitle: V.title, imageKeys: P.imageKeys, price: V.pricePaise, taxBps: V.taxBps,
-      stock: V.stock, published: P.isPublished, deleted: P.deletedAt, quantity: cartItems.quantity,
+      variantId: V.id, productId: P.id, productSlug: P.slug, title: P.title, variantTitle: V.title, sku: V.sku, imageKeys: P.imageKeys,
+      price: V.pricePaise, taxBps: V.taxBps, stock: V.stock, published: P.isPublished, deleted: P.deletedAt, quantity: cartItems.quantity,
     })
     .from(cartItems)
     .innerJoin(V, eq(V.id, cartItems.variantId))
     .innerJoin(P, eq(P.id, V.productId))
-    .where(and(eq(cartItems.cartId, cartId), eq(V.storeId, store.id)))
+    .where(and(eq(cartItems.cartId, cartId), eq(V.storeId, c.get("store").id)))
     .orderBy(cartItems.id)
+}
 
-  const lines: CartLineDto[] = rows.map((r) => {
-    const available = r.published && r.deleted === null
-    const issue = !available ? "unavailable" : r.stock <= 0 ? "out_of_stock" : r.quantity > r.stock ? "limited_stock" : null
-    return {
-      variantId: r.variantId, productSlug: r.productSlug, title: r.title, variantTitle: r.variantTitle, image: r.imageKeys[0] ?? null,
-      unitPricePaise: r.price, quantity: r.quantity, issue, maxQuantity: Math.min(MAX_LINE_QTY, Math.max(0, r.stock)),
-    }
-  })
-  const buyable = rows.filter((_, i) => lines[i].issue === null || lines[i].issue === "limited_stock")
-  const totals = priceCart({
-    lines: buyable.map((r) => ({ unitPricePaise: r.price, taxBps: r.taxBps, quantity: Math.min(r.quantity, r.stock) })),
-    flatShippingPaise: store.flatShippingPaise,
-    freeShippingOverPaise: store.freeShippingOverPaise,
-  })
+export const classify = (r: CartRow): CartLineDto["issue"] =>
+  !(r.published && r.deleted === null) ? "unavailable" : r.stock <= 0 ? "out_of_stock" : r.quantity > r.stock ? "limited_stock" : null
+
+/** Builds the cart view from LIVE catalog data; client-supplied prices never exist in this path. */
+export async function buildCart(c: Context<AppEnv>, cartId: string | null): Promise<CartDto> {
+  const store = c.get("store")
+  const shipping = { flatShippingPaise: store.flatShippingPaise, freeShippingOverPaise: store.freeShippingOverPaise }
+  if (!cartId) return { lines: [], totals: priceCart({ lines: [], ...shipping }), itemCount: 0, hasIssues: false }
+  const rows = await loadCartRows(c, cartId)
+  const lines: CartLineDto[] = rows.map((r) => ({
+    variantId: r.variantId, productSlug: r.productSlug, title: r.title, variantTitle: r.variantTitle, image: r.imageKeys[0] ?? null,
+    unitPricePaise: r.price, quantity: r.quantity, issue: classify(r), maxQuantity: Math.min(MAX_LINE_QTY, Math.max(0, r.stock)),
+  }))
+  const buyable = rows.filter((r) => classify(r) === null || classify(r) === "limited_stock")
+  const totals = priceCart({ lines: buyable.map((r) => ({ unitPricePaise: r.price, taxBps: r.taxBps, quantity: Math.min(r.quantity, r.stock) })), ...shipping })
   return { lines, totals, itemCount: lines.reduce((n, l) => n + l.quantity, 0), hasIssues: lines.some((l) => l.issue !== null) }
 }
 

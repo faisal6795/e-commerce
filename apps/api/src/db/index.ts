@@ -6,10 +6,13 @@ export type Db = ReturnType<typeof getDb>
 export { schema }
 
 /** Drizzle wraps driver errors, so the SQLite message lives on `cause`. Walk the chain. */
-export function isUniqueViolation(e: unknown) {
+const hasMessage = (e: unknown, needle: string) => {
   for (let cur: unknown = e, depth = 0; cur && depth < 5; depth++) {
-    if (String((cur as Error).message ?? cur).includes("UNIQUE constraint failed")) return true
+    if (String((cur as Error).message ?? cur).includes(needle)) return true
     cur = (cur as { cause?: unknown }).cause
   }
   return false
 }
+export const isUniqueViolation = (e: unknown) => hasMessage(e, "UNIQUE constraint failed")
+/** Raised by the stock >= 0 CHECK when a reservation would oversell. */
+export const isCheckViolation = (e: unknown) => hasMessage(e, "CHECK constraint failed")

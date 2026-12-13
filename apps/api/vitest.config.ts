@@ -9,7 +9,7 @@ export default defineConfig(async () => {
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: {
-          bindings: { TEST_MIGRATIONS: migrations, APP_URL: "http://localhost:3000", SESSION_SECRET: "test-secret-test-secret-test-secret" },
+          bindings: { TEST_MIGRATIONS: migrations, APP_URL: "http://localhost:3000", SESSION_SECRET: "test-secret-test-secret-test-secret", RAZORPAY_KEY_ID: "rzp_test_fake", RAZORPAY_KEY_SECRET: "fake-key-secret", RAZORPAY_WEBHOOK_SECRET: "fake-webhook-secret" },
         },
       }),
     ],

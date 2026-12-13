@@ -8,7 +8,7 @@ export const PASSWORD = "correct-horse-battery"
 
 export async function resetDb() {
   clearFlagCache()
-  for (const t of ["cart_items", "carts", "product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ["payment_events", "order_items", "orders", "cart_items", "carts", "addresses", "product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
 }
 
 export async function makeStore(slug: string, status: "active" | "suspended" = "active") {
@@ -92,4 +92,39 @@ export async function variantOf(productId: string) {
 }
 export async function registerBuyer(c: ReturnType<typeof client>, email: string) {
   return c.post("/auth/register", { name: "Buyer", email, password: PASSWORD })
+}
+
+export const ADDRESS = { fullName: "Bob Buyer", phone: "9876543210", line1: "12 MG Road", city: "Pune", state: "Maharashtra", postalCode: "411001" }
+
+export async function hmac(secret: string, msg: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg)))].map((b) => b.toString(16).padStart(2, "0")).join("")
+}
+
+/** Stubs ONLY outbound Razorpay calls; everything else passes through. Returns the recorded calls. */
+export function mockRazorpay(opts: { failCreate?: boolean; payment?: (id: string) => object } = {}) {
+  const real = globalThis.fetch
+  let n = 0
+  const calls: { url: string; method: string }[] = []
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input)
+    if (!url.startsWith("https://api.razorpay.com")) return real(input as never, init)
+    calls.push({ url, method: init?.method ?? "GET" })
+    if (url.endsWith("/v1/orders")) {
+      if (opts.failCreate) return new Response("{}", { status: 500 })
+      const b = JSON.parse(String(init?.body))
+      return Response.json({ id: `order_test${++n}`, amount: b.amount, currency: "INR" })
+    }
+    const id = decodeURIComponent(url.split("/payments/")[1])
+    return Response.json(opts.payment?.(id) ?? { id, status: "captured" })
+  })
+  return { calls, restore: () => vi.restoreAllMocks() }
+}
+
+/** A buyer with items in the cart, ready to pay. */
+export async function buyerWithCart(slug: string, email: string, items: [variantId: string, qty: number][]) {
+  const c = client(slug)
+  await registerBuyer(c, email)
+  for (const [variantId, quantity] of items) await c.post("/cart/items", { variantId, quantity })
+  return c
 }
