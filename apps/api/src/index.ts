@@ -4,6 +4,7 @@ import type { AppEnv, Env } from "./env"
 import { expireStaleOrders } from "./lib/orders"
 import { purgeRateLimits } from "./lib/rate-limit"
 import { checkout } from "./routes/checkout"
+import { adminOps } from "./routes/admin-ops"
 import { adminCatalog } from "./routes/admin-catalog"
 import { account } from "./routes/account"
 import { cart } from "./routes/cart"
@@ -42,6 +43,7 @@ app.route("/webhooks", webhooks)
 app.route("/media", media)
 app.route("/admin/flags", adminFlags)
 app.route("/admin", adminCatalog)
+app.route("/admin", adminOps)
 
 app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found" } }, 404))
 app.onError((e, c) => {
