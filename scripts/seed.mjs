@@ -2,6 +2,7 @@
 // Credentials come from the root .env: SUPERADMIN_EMAIL, SUPERADMIN_PASSWORD,
 // and optionally DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD.
 // Run: node --env-file=.env scripts/seed.mjs && npm run db:seed:local -w apps/api
+// Production: node --env-file=.env scripts/seed.mjs --superadmin-only  (then see DEPLOY.md)
 import { mkdirSync, writeFileSync } from "node:fs"
 import { hashPassword } from "../apps/api/src/crypto.ts"
 
@@ -25,6 +26,14 @@ sql.push(insert("staff", {
   password_hash: await hashPassword(need("SUPERADMIN_PASSWORD")),
   name: "Super Admin", role: "superadmin", status: "active", email_verified_at: now, created_at: now, updated_at: now,
 }))
+
+// Production: create ONLY the platform owner. Stores, admins and products are then made in the superadmin console.
+if (process.argv.includes("--superadmin-only")) {
+  mkdirSync("apps/api/.seed", { recursive: true })
+  writeFileSync("apps/api/.seed/seed.sql", sql.join("\n") + "\n")
+  console.log("Wrote apps/api/.seed/seed.sql (superadmin only)")
+  process.exit(0)
+}
 
 sql.push(insert("stores", {
   id: storeId, slug: process.env.DEFAULT_STORE_SLUG || "demo", name: "Demo Store", status: "active",

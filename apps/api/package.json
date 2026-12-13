@@ -10,7 +10,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply ecom --local",
     "db:seed:local": "wrangler d1 execute ecom --local --file=.seed/seed.sql",
-    "build:dry": "wrangler deploy --dry-run --outdir dist"
+    "build:dry": "wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "db:migrate:remote": "wrangler d1 migrations apply ecom --remote"
   },
   "dependencies": {
     "@ecom/shared": "*",

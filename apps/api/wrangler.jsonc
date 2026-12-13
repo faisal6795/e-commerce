@@ -9,5 +9,7 @@
   ],
   "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "ecom-images" }],
   "dev": { "port": 8791 },
+  // Non-secret settings. Secrets (SESSION_SECRET, REVALIDATE_SECRET, RAZORPAY_*, BREVO_API_KEY) use `wrangler secret put`.
+  "vars": { "APP_URL": "https://REPLACE-your-shop-domain", "EMAIL_FROM": "REPLACE@your-domain", "EMAIL_FROM_NAME": "Your Store" },
   "triggers": { "crons": ["*/10 * * * *"] }
 }

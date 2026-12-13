@@ -7,7 +7,8 @@ import type { AppEnv } from "../env"
 import { buildCart, findBuyableVariant, loadCartRows, classify, resolveCart } from "../lib/cart"
 import { checkCoupon, findCoupon, normalizeCode } from "../lib/coupons"
 import { loadFlags, requireFlag } from "../lib/flags"
-import { body, fail } from "../lib/http"
+import { body, clientIp, fail } from "../lib/http"
+import { limit } from "../lib/rate-limit"
 
 const { cartItems } = schema
 export const cart = new Hono<AppEnv>()
@@ -22,6 +23,8 @@ cart.post("/items", body(addToCartSchema), async (c) => {
   if (!v) return fail(c, 404, "not_found", "This product is not available")
   if (v.stock <= 0) return fail(c, 409, "out_of_stock", "This item is out of stock")
 
+  const limited = await limit(c, `cartadd:${clientIp(c)}`, 200, 3600_000) // stops cart-spam from one address
+  if (limited) return limited
   const cartId = (await resolveCart(c, true))!
   const db = getDb(c.env.DB)
   const [existing] = await db.select({ quantity: cartItems.quantity }).from(cartItems).where(and(eq(cartItems.cartId, cartId), eq(cartItems.variantId, variantId))).limit(1)
@@ -62,6 +65,8 @@ cart.delete("/items/:variantId", async (c) => {
 
 // ---- coupons (feature-flagged: 403 when `coupons` is off for the store) ----
 cart.post("/coupon", requireFlag("coupons"), body(applyCouponSchema), async (c) => {
+  const limited = await limit(c, `coupon:${clientIp(c)}`, 30, 10 * 60_000) // stops guessing codes
+  if (limited) return limited
   const cartId = await resolveCart(c, false)
   if (!cartId) return fail(c, 400, "coupon_invalid", "Add something to your cart first")
   const rows = (await loadCartRows(c, cartId)).filter((r) => classify(r) === null)

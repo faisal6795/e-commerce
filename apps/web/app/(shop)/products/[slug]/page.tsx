@@ -8,7 +8,6 @@ import { AddToCart } from "@/components/shop/add-to-cart"
 import { Price } from "@/components/shop/price"
 import { ProductGrid } from "@/components/shop/product-card"
 import { ProductImage, mediaUrl } from "@/components/shop/product-image"
-import { STORE_NAME } from "@/lib/api"
 import { getProduct } from "@/lib/catalog"
 import { getStoreFlags } from "@/lib/flags"
 import { ReviewsSection } from "@/components/features/reviews-section"
@@ -18,8 +17,8 @@ type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct((await params).slug)
-  if (!p) return { title: `Not found | ${STORE_NAME}` }
-  return { title: `${p.title} | ${STORE_NAME}`, description: p.description.slice(0, 160) || undefined }
+  if (!p) return { title: "Not found" }
+  return { title: p.title, description: p.description.slice(0, 160) || undefined }
 }
 
 export default async function ProductPage({ params }: Props) {

@@ -8,7 +8,9 @@
   "scripts": {
     "dev:web": "npm run dev -w apps/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "check:theme": "node scripts/check-theme.mjs"
+    "check:theme": "node scripts/check-theme.mjs",
+    "test": "npm run test -w apps/api",
+    "build": "npm run build -w apps/web"
   },
   "overrides": {
     "zod": "4.6.6"

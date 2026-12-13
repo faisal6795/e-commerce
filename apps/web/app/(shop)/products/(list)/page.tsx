@@ -6,14 +6,13 @@ import { ProductGrid } from "@/components/shop/product-card"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"
-import { STORE_NAME } from "@/lib/api"
 import { getCategories, getProducts } from "@/lib/catalog"
 
 type SP = { category?: string; q?: string; sort?: string; page?: string; inStock?: string }
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
   const { q } = await searchParams
-  return { title: q ? `Search: ${q} | ${STORE_NAME}` : `All products | ${STORE_NAME}` }
+  return { title: q ? `Search: ${q}` : "All products" }
 }
 
 const href = (sp: URLSearchParams, page: number) => {
