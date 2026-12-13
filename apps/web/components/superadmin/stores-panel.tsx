@@ -23,6 +23,12 @@ export function StoresPanel({ stores }: { stores: StoreRow[] }) {
   const [managing, setManaging] = useState<StoreRow | null>(null)
   const [featuring, setFeaturing] = useState<StoreRow | null>(null)
 
+  async function manage(s: StoreRow) {
+    const res = await api("/superadmin/view-store", { body: { storeId: s.id } })
+    if (res.ok) router.push("/admin")
+    else toast.error(res.message)
+  }
+
   async function setStatus(s: StoreRow) {
     const status = s.status === "active" ? "suspended" : "active"
     const res = await api(`/superadmin/stores/${s.id}/status`, { method: "PATCH", body: { status } })
@@ -31,7 +37,7 @@ export function StoresPanel({ stores }: { stores: StoreRow[] }) {
   }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">Stores</h2>
@@ -61,6 +67,7 @@ export function StoresPanel({ stores }: { stores: StoreRow[] }) {
                   <TableCell className="text-right">{s.customers}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
+                      <Button size="sm" onClick={() => manage(s)}>Manage</Button>
                       <Button variant="outline" size="sm" onClick={() => setFeaturing(s)}>Features</Button>
                       <Button variant="outline" size="sm" onClick={() => setManaging(s)}>Admins</Button>
                       <Button variant="outline" size="sm" onClick={() => setStatus(s)}>{s.status === "active" ? "Suspend" : "Reactivate"}</Button>
@@ -134,6 +141,7 @@ function AdminsDialog({ store, onChanged }: { store: StoreRow; onChanged: () => 
             </div>
             <div className="flex items-center gap-2">
               <Badge variant={a.status === "active" ? "secondary" : "destructive"}>{a.status}</Badge>
+              <Button variant="ghost" size="sm" onClick={async () => { const r = await api(`/superadmin/admins/${a.id}/reset-password`, { body: {} }); r.ok ? toast.success("Reset link sent") : toast.error(r.message) }}>Send reset link</Button>
               <Button variant="outline" size="sm" onClick={() => toggle(a)}>{a.status === "active" ? "Suspend" : "Reactivate"}</Button>
             </div>
           </div>

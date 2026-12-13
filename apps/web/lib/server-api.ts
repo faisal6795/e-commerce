@@ -28,3 +28,11 @@ export async function requireCustomerPage(next: string) {
   if (!data?.user) redirect(`/login?next=${encodeURIComponent(next)}`)
   return data.user
 }
+
+/** Guards the store-admin area. Admins always; a superadmin only after choosing a store to manage. */
+export async function requireAdminAreaPage() {
+  const { data } = await serverApi<{ user: StaffUser; viewingStore: { id: string; name: string } | null }>("/staff/auth/me")
+  if (!data) redirect("/admin/login")
+  if (data.user.role === "superadmin" && !data.viewingStore) redirect("/superadmin")
+  return { user: data.user, viewingStore: data.viewingStore }
+}
