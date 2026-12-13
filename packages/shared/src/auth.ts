@@ -1,0 +1,26 @@
+import { z } from "zod"
+
+// Shared by the API (enforcement) and the web forms (early feedback).
+export const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email").max(254)
+// Max length bounds PBKDF2 work per request.
+export const passwordSchema = z.string().min(8, "Use at least 8 characters").max(128)
+export const nameSchema = z.string().trim().min(1, "Enter your name").max(100)
+export const phoneSchema = z.string().trim().regex(/^[+0-9 ()-]{7,20}$/, "Enter a valid phone number")
+export const slugSchema = z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/, "3-40 chars: letters, numbers, hyphens")
+
+export const registerSchema = z.object({ name: nameSchema, email: emailSchema, password: passwordSchema, phone: phoneSchema.optional() })
+export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(128) })
+export const forgotPasswordSchema = z.object({ email: emailSchema })
+export const resetPasswordSchema = z.object({ token: z.string().min(20).max(200), password: passwordSchema })
+export const tokenSchema = z.object({ token: z.string().min(20).max(200) })
+
+export const createStoreSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  slug: slugSchema,
+  adminEmail: emailSchema,
+  adminName: nameSchema,
+})
+export const inviteAdminSchema = z.object({ email: emailSchema, name: nameSchema })
+export const setStoreStatusSchema = z.object({ status: z.enum(["active", "suspended"]) })
+
+export type Role = "superadmin" | "admin" | "buyer"

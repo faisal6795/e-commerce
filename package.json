@@ -1,10 +1,16 @@
 {
   "name": "ecommerce-platform",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev:web": "npm run dev -w apps/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "check:theme": "node scripts/check-theme.mjs"
+  },
+  "overrides": {
+    "zod": "4.6.6"
   }
 }

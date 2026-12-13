@@ -359,3 +359,10 @@ export const auditLog = sqliteTable(
   },
   (t) => [index("audit_store_idx").on(t.storeId, t.createdAt)],
 )
+
+/** Fixed-window counters for auth/coupon endpoints. Old rows are purged by the cron job. */
+export const rateLimits = sqliteTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: integer("window_start").notNull(),
+  count: integer("count").notNull(),
+})

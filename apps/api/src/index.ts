@@ -1,21 +1,40 @@
 import { Hono } from "hono"
-import { hashPassword, verifyPassword } from "./crypto"
+import { secureHeaders } from "hono/secure-headers"
+import type { AppEnv, Env } from "./env"
+import { purgeRateLimits } from "./lib/rate-limit"
+import { customerAuth } from "./routes/customer-auth"
+import { staffAuth } from "./routes/staff-auth"
+import { superadmin } from "./routes/superadmin"
 
-export type Env = { DB: D1Database; IMAGES: R2Bucket }
+export type { Env }
 
-const app = new Hono<{ Bindings: Env }>()
+export const app = new Hono<AppEnv>()
+
+app.use("*", secureHeaders())
+// Mutations must come from our own web app (the web app proxies /api/*, so Origin is APP_URL).
+app.use("*", async (c, next) => {
+  if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) {
+    const origin = c.req.header("origin")
+    if (origin && origin !== new URL(c.env.APP_URL).origin) return c.json({ error: { code: "bad_origin", message: "Origin not allowed" } }, 403)
+  }
+  await next()
+})
 
 app.get("/health", (c) => c.json({ ok: true }))
+app.route("/auth", customerAuth)
+app.route("/staff/auth", staffAuth)
+app.route("/superadmin", superadmin)
 
-// Phase-0 CPU spike only; removed once real auth lands.
-app.get("/__spike/pbkdf2", async (c) => {
-  const h = await hashPassword("spike-password")
-  return c.json({ ok: await verifyPassword("spike-password", h) })
+app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found" } }, 404))
+app.onError((e, c) => {
+  console.error("[api] unhandled", e)
+  return c.json({ error: { code: "server_error", message: "Something went wrong. Please try again." } }, 500)
 })
 
 export default {
   fetch: app.fetch,
-  async scheduled() {
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(purgeRateLimits(env.DB))
     // Phase 5: expire unpaid orders and release stock.
   },
 } satisfies ExportedHandler<Env>
