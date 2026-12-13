@@ -14,8 +14,10 @@ export type FieldDef = { name: string; label: string; type?: string; autoComplet
 
 /** One form for every auth screen: client validation with the shared schema, server errors mapped to fields. */
 export function AuthForm({
-  fields, schema, endpoint, hidden, submitLabel, onSuccess, successNotice, footer,
+  fields, schema, endpoint, method, initialValues, hidden, submitLabel, onSuccess, successNotice, footer,
 }: {
+  method?: string
+  initialValues?: Record<string, string>
   fields: FieldDef[]
   schema: Schema
   endpoint: string
@@ -25,7 +27,7 @@ export function AuthForm({
   successNotice?: { title: string; description: string }
   footer?: ReactNode
 }) {
-  const [values, setValues] = useState<Record<string, string>>({})
+  const [values, setValues] = useState<Record<string, string>>(initialValues ?? {})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState("")
   const [pending, setPending] = useState(false)
@@ -45,10 +47,11 @@ export function AuthForm({
     }
     setErrors({})
     setPending(true)
-    const res = await api(endpoint, { body: payload })
+    const res = await api(endpoint, { method, body: payload })
     setPending(false)
     if (res.ok) {
       if (successNotice) setDone(true)
+      else if (!initialValues) setValues({})
       onSuccess?.(res.data)
       return
     }

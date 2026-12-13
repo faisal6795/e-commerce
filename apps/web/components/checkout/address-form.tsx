@@ -17,7 +17,7 @@ const FIELDS: { name: keyof AddressInput; label: string; autoComplete: string; t
   { name: "postalCode", label: "PIN code", autoComplete: "postal-code", inputMode: "numeric", half: true },
 ]
 
-export function AddressForm({ initial, signedIn, initialSave, onSubmit }: { initial: Partial<AddressInput>; signedIn: boolean; initialSave: boolean; onSubmit: (a: AddressInput, save: boolean) => void }) {
+export function AddressForm({ initial, saveLabel, initialSave, submitLabel = "Continue to review", onSubmit }: { initial: Partial<AddressInput>; saveLabel: string | null; initialSave: boolean; submitLabel?: string; onSubmit: (a: AddressInput, save: boolean) => void | Promise<void> }) {
   const [v, setV] = useState<Record<string, string>>(Object.fromEntries(Object.entries(initial).map(([k, x]) => [k, x ?? ""])))
   const [save, setSave] = useState(initialSave)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -47,11 +47,13 @@ export function AddressForm({ initial, signedIn, initialSave, onSubmit }: { init
             </Field>
           ))}
         </div>
-        <Field orientation="horizontal">
-          <Checkbox id="save" checked={save} onCheckedChange={(c: boolean) => setSave(c)} />
-          <FieldLabel htmlFor="save" className="font-normal">{signedIn ? "Save this address to my account" : "Save this address once I sign in"}</FieldLabel>
-        </Field>
-        <Button type="submit" size="lg">Continue to review</Button>
+        {saveLabel && (
+          <Field orientation="horizontal">
+            <Checkbox id="save" checked={save} onCheckedChange={(c: boolean) => setSave(c)} />
+            <FieldLabel htmlFor="save" className="font-normal">{saveLabel}</FieldLabel>
+          </Field>
+        )}
+        <Button type="submit" size="lg">{submitLabel}</Button>
       </FieldGroup>
     </form>
   )

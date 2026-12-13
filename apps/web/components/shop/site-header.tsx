@@ -11,14 +11,16 @@ export async function SiteHeader() {
   const categories = await getCategories().catch(() => [])
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
         <Link href="/" className="shrink-0 text-lg font-semibold">{STORE_NAME}</Link>
-        <form action="/products" role="search" className="ml-auto flex w-full max-w-md items-center gap-2">
+        <form action="/products" role="search" className="order-last flex w-full items-center gap-2 sm:order-none sm:ml-auto sm:w-auto sm:max-w-md sm:flex-1">
           <Input name="q" type="search" placeholder="Search products" aria-label="Search products" />
           <Button type="submit" size="icon" variant="outline" aria-label="Search"><SearchIcon /></Button>
         </form>
-        <AccountLink />
-        <CartLink />
+        <div className="ml-auto flex items-center sm:ml-0">
+          <AccountLink />
+          <CartLink />
+        </div>
       </div>
       {categories.length > 0 && (
         <nav aria-label="Categories" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">

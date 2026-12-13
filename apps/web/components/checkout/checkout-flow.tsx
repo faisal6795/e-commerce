@@ -21,6 +21,7 @@ import { loadRazorpay, openRazorpay } from "./razorpay"
 type Step = "address" | "review" | "pay"
 type Saved = { step: Step; address: AddressInput | null; save: boolean }
 type Me = { user: { name: string; email: string } | null }
+type Saved1 = { id: string; label: string | null; fullName: string; phone: string; line1: string; line2: string | null; city: string; state: string; postalCode: string; isDefault: boolean }
 type Created = { orderId: string; razorpayOrderId: string; keyId: string; amountPaise: number; email: string; name: string; phone: string }
 
 const KEY = "checkout:v1" // address lives only in this tab's sessionStorage, so it survives the login detour but not the browser
@@ -33,11 +34,15 @@ export function CheckoutFlow() {
   const [saved, setSaved] = useState<Saved | null>(null)
   const [paying, setPaying] = useState(false)
   const [error, setError] = useState("")
+  const [book, setBook] = useState<Saved1[]>([])
 
   useEffect(() => {
     const raw = sessionStorage.getItem(KEY)
     setSaved(raw ? (JSON.parse(raw) as Saved) : { step: "address", address: null, save: false })
-    api<Me>("/auth/me").then((r) => setMe(r.ok ? r.data.user : null))
+    api<Me>("/auth/me").then((r) => {
+      setMe(r.ok ? r.data.user : null)
+      if (r.ok && r.data.user) api<{ addresses: Saved1[] }>("/account/addresses").then((a) => a.ok && setBook(a.data.addresses))
+    })
   }, [])
   const update = (patch: Partial<Saved>) => setSaved((s) => { const n = { ...s!, ...patch }; sessionStorage.setItem(KEY, JSON.stringify(n)); return n })
 
@@ -92,7 +97,24 @@ export function CheckoutFlow() {
           {step === "address" && (
             <Card>
               <CardHeader><CardTitle>Delivery address</CardTitle><CardDescription>Where should we send your order?</CardDescription></CardHeader>
-              <CardContent><AddressForm initial={address ?? {}} signedIn={!!me} initialSave={saved.save} onSubmit={(a, save) => update({ address: a, save, step: "review" })} /></CardContent>
+              {book.length > 0 && (
+                <CardContent className="flex flex-col gap-2">
+                  <p className="text-sm font-medium">Your saved addresses</p>
+                  <ul className="grid gap-2 sm:grid-cols-2">
+                    {book.map((a) => (
+                      <li key={a.id}>
+                        <button type="button" className="flex h-full w-full flex-col gap-1 rounded-lg border p-3 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                          onClick={() => update({ address: { fullName: a.fullName, phone: a.phone, line1: a.line1, line2: a.line2 ?? undefined, city: a.city, state: a.state, postalCode: a.postalCode }, save: false, step: "review" })}>
+                          <span className="font-medium">{a.fullName}{a.isDefault ? " · Default" : ""}</span>
+                          <span className="text-muted-foreground">{a.line1}, {a.city} {a.postalCode}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="pt-2 text-sm font-medium">Or use a new address</p>
+                </CardContent>
+              )}
+              <CardContent><AddressForm initial={address ?? {}} saveLabel={me ? "Save this address to my account" : "Save this address once I sign in"} initialSave={saved.save} onSubmit={(a, save) => update({ address: a, save, step: "review" })} /></CardContent>
             </Card>
           )}
 

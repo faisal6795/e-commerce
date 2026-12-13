@@ -19,8 +19,8 @@ export function AccountLink() {
   if (!me) return <Button variant="ghost" size="sm" render={<Link href="/login" />} nativeButton={false}><UserIcon data-icon="inline-start" />Sign in</Button>
   return (
     <div className="flex items-center gap-1">
-      <span className="hidden max-w-32 truncate text-sm sm:inline">Hi, {me.name.split(" ")[0]}</span>
-      <Button variant="ghost" size="sm" onClick={async () => { await api("/auth/logout", { method: "POST", body: {} }); setMe(null); router.refresh() }}>Sign out</Button>
+      <Button variant="ghost" size="sm" render={<Link href="/account" />} nativeButton={false}><span className="hidden max-w-24 truncate sm:inline">Hi, {me.name.split(" ")[0]}</span><span className="sm:hidden">Account</span></Button>
+      <Button variant="ghost" size="sm" onClick={async () => { await api("/auth/logout", { method: "POST", body: {} }); sessionStorage.removeItem("checkout:v1"); setMe(null); router.refresh() }}>Sign out</Button>
     </div>
   )
 }

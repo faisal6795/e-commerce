@@ -21,3 +21,10 @@ export async function requireStaffPage(role: "superadmin" | "admin"): Promise<St
   if (data.user.role !== role) redirect(data.user.role === "superadmin" ? "/superadmin" : "/admin")
   return data.user
 }
+
+/** Guards an account page: signed-out visitors go to login and come back here afterwards. */
+export async function requireCustomerPage(next: string) {
+  const { data } = await serverApi<{ user: { id: string; name: string; email: string } | null }>("/auth/me")
+  if (!data?.user) redirect(`/login?next=${encodeURIComponent(next)}`)
+  return data.user
+}
