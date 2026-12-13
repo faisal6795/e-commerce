@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api } from "@/lib/api"
 
@@ -20,6 +21,7 @@ export function StoresPanel({ stores }: { stores: StoreRow[] }) {
   const router = useRouter()
   const [creating, setCreating] = useState(false)
   const [managing, setManaging] = useState<StoreRow | null>(null)
+  const [featuring, setFeaturing] = useState<StoreRow | null>(null)
 
   async function setStatus(s: StoreRow) {
     const status = s.status === "active" ? "suspended" : "active"
@@ -59,6 +61,7 @@ export function StoresPanel({ stores }: { stores: StoreRow[] }) {
                   <TableCell className="text-right">{s.customers}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setFeaturing(s)}>Features</Button>
                       <Button variant="outline" size="sm" onClick={() => setManaging(s)}>Admins</Button>
                       <Button variant="outline" size="sm" onClick={() => setStatus(s)}>{s.status === "active" ? "Suspend" : "Reactivate"}</Button>
                     </div>
@@ -87,6 +90,10 @@ export function StoresPanel({ stores }: { stores: StoreRow[] }) {
             onSuccess={() => { setCreating(false); toast.success("Store created, invite sent"); router.refresh() }}
           />
         </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!featuring} onOpenChange={(o) => !o && setFeaturing(null)}>
+        <DialogContent>{featuring && <FeaturesDialog store={featuring} />}</DialogContent>
       </Dialog>
 
       <Dialog open={!!managing} onOpenChange={(o) => !o && setManaging(null)}>
@@ -138,6 +145,43 @@ function AdminsDialog({ store, onChanged }: { store: StoreRow; onChanged: () => 
         fields={[{ name: "name", label: "Name" }, { name: "email", label: "Email", type: "email" }]}
         onSuccess={() => { toast.success("Invite sent"); void load(); onChanged() }}
       />
+    </>
+  )
+}
+
+type FlagRow = { key: string; label: string; default: boolean; enabled: boolean }
+
+/** Per-store feature switches. Only the superadmin sees this; the API enforces the same rule. */
+function FeaturesDialog({ store }: { store: StoreRow }) {
+  const [flags, setFlags] = useState<FlagRow[] | null>(null)
+  useEffect(() => {
+    api<{ flags: FlagRow[] }>(`/superadmin/stores/${store.id}/flags`).then((r) => (r.ok ? setFlags(r.data.flags) : toast.error(r.message)))
+  }, [store.id])
+
+  async function toggle(f: FlagRow, enabled: boolean) {
+    setFlags((cur) => cur && cur.map((x) => (x.key === f.key ? { ...x, enabled } : x)))
+    const res = await api(`/superadmin/stores/${store.id}/flags/${f.key}`, { method: "PUT", body: { enabled } })
+    if (!res.ok) {
+      toast.error(res.message)
+      setFlags((cur) => cur && cur.map((x) => (x.key === f.key ? { ...x, enabled: !enabled } : x)))
+    }
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{store.name} features</DialogTitle>
+        <DialogDescription>Core shopping, checkout and payments are always on. Switch optional features per store.</DialogDescription>
+      </DialogHeader>
+      <div className="flex max-h-96 flex-col divide-y overflow-y-auto rounded-lg border">
+        {flags === null && <p className="p-3 text-sm text-muted-foreground">Loading…</p>}
+        {flags?.map((f) => (
+          <label key={f.key} className="flex cursor-pointer items-center justify-between gap-3 p-3 text-sm">
+            <span>{f.label}</span>
+            <Switch checked={f.enabled} onCheckedChange={(v: boolean) => toggle(f, v)} aria-label={f.label} />
+          </label>
+        ))}
+      </div>
     </>
   )
 }

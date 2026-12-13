@@ -2,11 +2,13 @@ import { env } from "cloudflare:workers"
 import { SELF } from "cloudflare:test"
 import { vi } from "vitest"
 import { hashPassword } from "../src/crypto"
+import { clearFlagCache } from "../src/lib/flags"
 
 export const PASSWORD = "correct-horse-battery"
 
 export async function resetDb() {
-  for (const t of ["rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  clearFlagCache()
+  for (const t of ["store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
 }
 
 export async function makeStore(slug: string, status: "active" | "suspended" = "active") {
@@ -45,6 +47,7 @@ export function client(storeSlug?: string) {
     get: (p: string) => call("GET", p),
     post: (p: string, b?: unknown) => call("POST", p, b ?? {}),
     patch: (p: string, b?: unknown) => call("PATCH", p, b ?? {}),
+    put: (p: string, b?: unknown) => call("PUT", p, b ?? {}),
     jar,
   }
 }

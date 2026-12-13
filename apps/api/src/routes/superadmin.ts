@@ -1,11 +1,12 @@
 import { desc, eq, sql } from "drizzle-orm"
 import { Hono } from "hono"
-import { createStoreSchema, inviteAdminSchema, setStoreStatusSchema } from "@ecom/shared"
+import { FLAGS, FLAG_KEYS, createStoreSchema, inviteAdminSchema, isFlagKey, setFlagSchema, setStoreStatusSchema } from "@ecom/shared"
 import { destroyAllSessions, prepareToken } from "../auth/service"
 import { requireStaff } from "../auth/middleware"
 import { getDb, isUniqueViolation, schema } from "../db"
 import type { AppEnv } from "../env"
 import { emails, sendEmail } from "../lib/email"
+import { clearFlagCache, loadFlags } from "../lib/flags"
 import { body, fail } from "../lib/http"
 
 export const superadmin = new Hono<AppEnv>()
@@ -88,4 +89,34 @@ superadmin.patch("/admins/:id/status", body(setStoreStatusSchema), async (c) => 
   if (!row || row.role !== "admin") return fail(c, 404, "not_found", "Admin not found")
   if (c.req.valid("json").status === "suspended") await destroyAllSessions(db, "staff", row.id)
   return c.json({ ok: true })
+})
+
+/** Flags for one store: registry + effective value + whether a store override exists. */
+superadmin.get("/stores/:id/flags", async (c) => {
+  const storeId = c.req.param("id")
+  const db = getDb(c.env.DB)
+  const [store] = await db.select({ id: schema.stores.id }).from(schema.stores).where(eq(schema.stores.id, storeId)).limit(1)
+  if (!store) return fail(c, 404, "not_found", "Store not found")
+  const flags = await loadFlags(c.env.DB, storeId)
+  return c.json({ flags: FLAG_KEYS.map((key) => ({ key, label: FLAGS[key].label, default: FLAGS[key].default, enabled: flags[key] })) })
+})
+
+superadmin.put("/stores/:id/flags/:key", body(setFlagSchema), async (c) => {
+  const storeId = c.req.param("id")
+  const key = c.req.param("key")
+  if (!isFlagKey(key)) return fail(c, 404, "not_found", "Unknown feature")
+  const db = getDb(c.env.DB)
+  const [store] = await db.select({ id: schema.stores.id }).from(schema.stores).where(eq(schema.stores.id, storeId)).limit(1)
+  if (!store) return fail(c, 404, "not_found", "Store not found")
+  const { enabled } = c.req.valid("json")
+  const actor = c.get("staff").id
+  await db.batch([
+    db
+      .insert(schema.storeFeatureFlags)
+      .values({ storeId, key, enabled, updatedBy: actor })
+      .onConflictDoUpdate({ target: [schema.storeFeatureFlags.storeId, schema.storeFeatureFlags.key], set: { enabled, updatedBy: actor, updatedAt: Date.now() } }),
+    db.insert(schema.auditLog).values({ storeId, actorType: "staff", actorId: actor, action: "flag.set", entity: "feature_flag", entityId: key, meta: { enabled } }),
+  ])
+  clearFlagCache(storeId)
+  return c.json({ key, enabled })
 })

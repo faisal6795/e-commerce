@@ -24,3 +24,5 @@ export const inviteAdminSchema = z.object({ email: emailSchema, name: nameSchema
 export const setStoreStatusSchema = z.object({ status: z.enum(["active", "suspended"]) })
 
 export type Role = "superadmin" | "admin" | "buyer"
+
+export const setFlagSchema = z.object({ enabled: z.boolean() })

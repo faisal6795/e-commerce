@@ -19,3 +19,6 @@ export const FLAGS = {
 
 export type FlagKey = keyof typeof FLAGS
 export const FLAG_KEYS = Object.keys(FLAGS) as FlagKey[]
+
+export type FlagState = Record<FlagKey, boolean>
+export const isFlagKey = (k: string): k is FlagKey => Object.hasOwn(FLAGS, k)
