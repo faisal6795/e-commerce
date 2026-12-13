@@ -1,0 +1,22 @@
+import "server-only"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+
+const API_URL = process.env.API_URL ?? "http://localhost:8791"
+
+export type StaffUser = { id: string; email: string; name: string; role: "superadmin" | "admin"; storeId: string | null }
+
+/** Server-side call to the API, forwarding the visitor's cookies. */
+export async function serverApi<T>(path: string): Promise<{ status: number; data: T | null }> {
+  const jar = await cookies()
+  const res = await fetch(`${API_URL}${path}`, { headers: { cookie: jar.toString() }, cache: "no-store" })
+  return { status: res.status, data: res.ok ? ((await res.json()) as T) : null }
+}
+
+/** Guards a staff page. Wrong or missing session => login; wrong role => their own home. */
+export async function requireStaffPage(role: "superadmin" | "admin"): Promise<StaffUser> {
+  const { data } = await serverApi<{ user: StaffUser }>("/staff/auth/me")
+  if (!data) redirect("/admin/login")
+  if (data.user.role !== role) redirect(data.user.role === "superadmin" ? "/superadmin" : "/admin")
+  return data.user
+}

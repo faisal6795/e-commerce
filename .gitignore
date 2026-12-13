@@ -17,3 +17,4 @@ coverage
 .mcp.json
 .claude
 .seed
+.playwright-mcp
