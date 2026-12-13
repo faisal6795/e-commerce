@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { HomeIcon, LogOutIcon, MessageSquareIcon, PackageIcon, SettingsIcon, ShoppingCartIcon, TagIcon, TagsIcon } from "lucide-react"
+import { BarChart3Icon, HistoryIcon, LayoutTemplateIcon, UsersIcon, HomeIcon, LogOutIcon, MessageSquareIcon, PackageIcon, SettingsIcon, ShoppingCartIcon, TagIcon, TagsIcon } from "lucide-react"
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
 import { api } from "@/lib/api"
 
@@ -14,6 +14,10 @@ const NAV: Item[] = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingCartIcon },
   { href: "/admin/coupons", label: "Coupons", icon: TagIcon, flag: "coupons" },
   { href: "/admin/reviews", label: "Reviews", icon: MessageSquareIcon, flag: "reviews" },
+  { href: "/admin/customers", label: "Customers", icon: UsersIcon, flag: "customer_management" },
+  { href: "/admin/dashboard", label: "Sales", icon: BarChart3Icon, flag: "sales_dashboard" },
+  { href: "/admin/homepage", label: "Homepage", icon: LayoutTemplateIcon, flag: "homepage_builder" },
+  { href: "/admin/audit", label: "Activity log", icon: HistoryIcon, flag: "admin_audit_log" },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ]
 

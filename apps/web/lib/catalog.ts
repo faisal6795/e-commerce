@@ -1,5 +1,6 @@
 import "server-only"
 import { connection } from "next/server"
+import type { HomeConfig } from "@ecom/shared"
 import type { CategoryDto, PagedDto, ProductCardDto, ProductDetailDto } from "@ecom/shared"
 import { STORE_SLUG } from "@/lib/api"
 
@@ -14,7 +15,7 @@ async function get<T>(path: string): Promise<T | null> {
   return (await res.json()) as T
 }
 
-export const getHome = () => get<{ categories: CategoryDto[]; featured: ProductCardDto[]; newest: ProductCardDto[] }>("/home")
+export const getHome = () => get<{ categories: CategoryDto[]; featured: ProductCardDto[]; newest: ProductCardDto[]; layout: HomeConfig }>("/home")
 export const getCategories = async () => (await get<{ categories: CategoryDto[] }>("/categories"))?.categories ?? []
 export const getProducts = (qs: URLSearchParams) => get<PagedDto<ProductCardDto>>(`/products?${qs}`)
 export const getProduct = async (slug: string) => (await get<{ product: ProductDetailDto }>(`/products/${encodeURIComponent(slug)}`))?.product ?? null

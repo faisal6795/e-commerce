@@ -59,7 +59,7 @@ export default async function ProductPage({ params }: Props) {
         <div className="flex flex-col gap-4">
           {p.categoryName && <span className="text-sm text-muted-foreground">{p.categoryName}</span>}
           <h1 className="text-2xl font-semibold md:text-3xl">{p.title}</h1>
-          <Price pricePaise={def.pricePaise} compareAtPaise={def.compareAtPaise} size="lg" />
+          {p.variants.length <= 1 && <Price pricePaise={def.pricePaise} compareAtPaise={def.compareAtPaise} size="lg" />}
           <div><Badge variant={stock.variant}>{stock.label}</Badge></div>
           <AddToCart variants={p.variants} />
           {flags.wishlist && <div><WishlistButton slug={p.slug} /></div>}

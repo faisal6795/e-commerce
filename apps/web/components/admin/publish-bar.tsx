@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Spinner } from "@/components/ui/spinner"
 import { api } from "@/lib/api"
 
-type Item = { kind: "product" | "category"; id: string; title: string; isNew: boolean; fields: string[] }
+type Item = { kind: "product" | "category" | "home"; id: string; title: string; isNew: boolean; fields: string[] }
 const EVENT = "admin:changed"
 export const notifyAdminChanged = () => window.dispatchEvent(new Event(EVENT))
 
@@ -47,7 +47,7 @@ export function PublishBar() {
           <ul className="flex flex-col divide-y rounded-lg border text-sm">
             {items.map((i) => (
               <li key={i.id} className="flex flex-col gap-1 p-3">
-                <Link href={i.kind === "product" ? `/admin/products/${i.id}` : "/admin/categories"} onClick={() => setOpen(false)} className="font-medium hover:underline">{i.title}</Link>
+                <Link href={i.kind === "product" ? `/admin/products/${i.id}` : i.kind === "home" ? "/admin/homepage" : "/admin/categories"} onClick={() => setOpen(false)} className="font-medium hover:underline">{i.title}</Link>
                 <span className="text-muted-foreground">{i.isNew ? "New, not yet on your store" : i.fields.length ? `Changed: ${i.fields.join(", ")}` : "Pending changes"}</span>
               </li>
             ))}

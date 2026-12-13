@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api"
 import { paiseToRupees, rupeesToPaise, slugify } from "@/lib/money"
 import { notifyAdminChanged } from "./publish-bar"
+import { VariantsPanel } from "./variants-panel"
 import { ProductStatusBadge } from "./status-badge"
 
 type F = { title: string; slug: string; description: string; categoryId: string; price: string; compareAt: string; taxPct: string; sku: string; stock: string; isFeatured: boolean; imageKeys: string[] }
@@ -27,7 +28,7 @@ const BLANK = (taxBps: number): F => ({ title: "", slug: "", description: "", ca
 
 const PATHS: Record<string, string> = { title: "title", slug: "slug", description: "description", "variant.sku": "sku", "variant.pricePaise": "price", "variant.compareAtPaise": "compareAt", "variant.taxBps": "taxPct", imageKeys: "images" }
 
-export function ProductEditor({ product, categories, defaultTaxBps }: { product: AdminProductDetail | null; categories: AdminCategoryRow[]; defaultTaxBps: number }) {
+export function ProductEditor({ product, categories, defaultTaxBps, variantsOn = false }: { product: AdminProductDetail | null; categories: AdminCategoryRow[]; defaultTaxBps: number; variantsOn?: boolean }) {
   const router = useRouter()
   const [f, setF] = useState<F>(product ? fromDraft(product.effective) : BLANK(defaultTaxBps))
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -210,6 +211,8 @@ export function ProductEditor({ product, categories, defaultTaxBps }: { product:
           ) : text("stock", "Starting stock", { inputMode: "numeric" })}
         </CardContent>
       </Card>
+
+      {product && variantsOn && <VariantsPanel productId={product.id} defaultTaxBps={defaultTaxBps} />}
 
       <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
         <Button disabled={!!busy} onClick={() => save(false)}>{busy === "save" && <Spinner data-icon="inline-start" />}Save draft</Button>

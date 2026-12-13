@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api } from "@/lib/api"
 import { notifyCartChanged } from "@/lib/use-cart"
+import { Price } from "./price"
 
 export function AddToCart({ variants }: { variants: VariantDto[] }) {
   const [selected, setSelected] = useState(variants[0]?.id ?? "")
@@ -29,6 +30,7 @@ export function AddToCart({ variants }: { variants: VariantDto[] }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {variants.length > 1 && <Price pricePaise={v.pricePaise} compareAtPaise={v.compareAtPaise} size="lg" />}
       {variants.length > 1 && (
         <ToggleGroup value={[selected]} onValueChange={(g: string[]) => g[0] && (setSelected(g[0]), setQty(1))} aria-label="Choose an option" variant="outline">
           {variants.map((x) => <ToggleGroupItem key={x.id} value={x.id} disabled={!x.inStock}>{x.title}</ToggleGroupItem>)}
