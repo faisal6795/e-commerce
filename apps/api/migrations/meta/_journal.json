@@ -15,6 +15,13 @@
       "when": 1797152545341,
       "tag": "0001_gray_young_avengers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797155740594,
+      "tag": "0002_coupon_cap_trigger",
+      "breakpoints": true
     }
   ]
 }

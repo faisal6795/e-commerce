@@ -45,4 +45,8 @@ export type CartLineDto = {
   issue: null | "unavailable" | "out_of_stock" | "limited_stock"
   maxQuantity: number
 }
-export type CartDto = { lines: CartLineDto[]; totals: PriceResult; itemCount: number; hasIssues: boolean }
+export type CartDto = {
+  lines: CartLineDto[]; totals: PriceResult; itemCount: number; hasIssues: boolean
+  /** Applied coupon (only when the coupons feature is on). `couponIssue` explains why a saved code no longer applies. */
+  coupon: { code: string; discountPaise: number } | null; couponIssue: string | null
+}

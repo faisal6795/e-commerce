@@ -30,6 +30,13 @@ export async function transitionOrder(d1: D1Database, storeId: string, orderId: 
       stmts.push(d1.prepare("UPDATE product_variants SET stock = stock + ?1, updated_at = ?4 WHERE id = ?2 AND EXISTS (SELECT 1 FROM orders WHERE id = ?3 AND status = ?5)").bind(i.quantity, i.variant_id, orderId, now, from))
     }
   }
+  if (to === "cancelled") {
+    stmts.push(
+      d1
+        .prepare("UPDATE coupons SET used_count = used_count - 1 WHERE used_count > 0 AND store_id = ?2 AND code = (SELECT coupon_code FROM orders WHERE id = ?1) AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = ?3)")
+        .bind(orderId, storeId, from),
+    )
+  }
   stmts.push(
     d1.prepare("UPDATE orders SET status = ?1, tracking_number = COALESCE(?2, tracking_number), updated_at = ?3 WHERE id = ?4 AND store_id = ?5 AND status = ?6").bind(to, tracking ?? null, now, orderId, storeId, from),
   )

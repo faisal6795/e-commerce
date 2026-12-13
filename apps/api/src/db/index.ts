@@ -16,3 +16,4 @@ const hasMessage = (e: unknown, needle: string) => {
 export const isUniqueViolation = (e: unknown) => hasMessage(e, "UNIQUE constraint failed")
 /** Raised by the stock >= 0 CHECK when a reservation would oversell. */
 export const isCheckViolation = (e: unknown) => hasMessage(e, "CHECK constraint failed")
+export const isCouponExhausted = (e: unknown) => hasMessage(e, "coupon exhausted")

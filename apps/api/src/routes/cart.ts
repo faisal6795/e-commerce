@@ -1,11 +1,12 @@
 import { and, eq, sql } from "drizzle-orm"
 import { Hono } from "hono"
-import { MAX_CART_LINES, MAX_LINE_QTY, addToCartSchema, setQtySchema } from "@ecom/shared"
+import { MAX_CART_LINES, MAX_LINE_QTY, addToCartSchema, applyCouponSchema, setQtySchema } from "@ecom/shared"
 import { withStore } from "../auth/middleware"
 import { getDb, schema } from "../db"
 import type { AppEnv } from "../env"
-import { buildCart, findBuyableVariant, resolveCart } from "../lib/cart"
-import { loadFlags } from "../lib/flags"
+import { buildCart, findBuyableVariant, loadCartRows, classify, resolveCart } from "../lib/cart"
+import { checkCoupon, findCoupon, normalizeCode } from "../lib/coupons"
+import { loadFlags, requireFlag } from "../lib/flags"
 import { body, fail } from "../lib/http"
 
 const { cartItems } = schema
@@ -56,5 +57,24 @@ cart.patch("/items/:variantId", body(setQtySchema), async (c) => {
 cart.delete("/items/:variantId", async (c) => {
   const cartId = await resolveCart(c, false)
   if (cartId) await getDb(c.env.DB).delete(cartItems).where(and(eq(cartItems.cartId, cartId), eq(cartItems.variantId, c.req.param("variantId"))))
+  return c.json(await buildCart(c, cartId))
+})
+
+// ---- coupons (feature-flagged: 403 when `coupons` is off for the store) ----
+cart.post("/coupon", requireFlag("coupons"), body(applyCouponSchema), async (c) => {
+  const cartId = await resolveCart(c, false)
+  if (!cartId) return fail(c, 400, "coupon_invalid", "Add something to your cart first")
+  const rows = (await loadCartRows(c, cartId)).filter((r) => classify(r) === null)
+  const subtotal = rows.reduce((n, r) => n + r.price * Math.min(r.quantity, r.stock), 0)
+  const code = normalizeCode(c.req.valid("json").code)
+  const check = checkCoupon(await findCoupon(c.env.DB, c.get("store").id, code), subtotal)
+  if (!check.ok) return fail(c, 400, "coupon_invalid", check.reason)
+  await c.env.DB.prepare("UPDATE carts SET coupon_code = ?, updated_at = ? WHERE id = ?").bind(check.coupon.code, Date.now(), cartId).run()
+  return c.json(await buildCart(c, cartId))
+})
+
+cart.delete("/coupon", async (c) => {
+  const cartId = await resolveCart(c, false)
+  if (cartId) await c.env.DB.prepare("UPDATE carts SET coupon_code = NULL, updated_at = ? WHERE id = ?").bind(Date.now(), cartId).run()
   return c.json(await buildCart(c, cartId))
 })

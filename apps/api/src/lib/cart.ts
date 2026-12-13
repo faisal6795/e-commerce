@@ -5,6 +5,7 @@ import { MAX_LINE_QTY, priceCart, type CartDto, type CartLineDto } from "@ecom/s
 import { loadCustomer } from "../auth/middleware"
 import { getDb, schema } from "../db"
 import type { AppEnv } from "../env"
+import { checkCoupon, findCoupon } from "./coupons"
 import { loadFlags } from "./flags"
 
 const { carts, cartItems, productVariants: V, products: P } = schema
@@ -91,18 +92,31 @@ export async function loadCartRows(c: Context<AppEnv>, cartId: string): Promise<
 export const classify = (r: CartRow): CartLineDto["issue"] =>
   !(r.published && r.deleted === null) ? "unavailable" : r.stock <= 0 ? "out_of_stock" : r.quantity > r.stock ? "limited_stock" : null
 
+/** The cart's coupon, evaluated against `subtotalPaise`. Only when the coupons feature is on for this store. */
+export async function couponFor(c: Context<AppEnv>, cartId: string, subtotalPaise: number) {
+  if (!(await loadFlags(c.env.DB, c.get("store").id)).coupons) return { applied: null, issue: null }
+  const row = await c.env.DB.prepare("SELECT coupon_code FROM carts WHERE id = ?").bind(cartId).first<{ coupon_code: string | null }>()
+  if (!row?.coupon_code) return { applied: null, issue: null }
+  const r = checkCoupon(await findCoupon(c.env.DB, c.get("store").id, row.coupon_code), subtotalPaise)
+  return r.ok ? { applied: r, issue: null } : { applied: null, issue: `${row.coupon_code}: ${r.reason}` }
+}
+
 /** Builds the cart view from LIVE catalog data; client-supplied prices never exist in this path. */
 export async function buildCart(c: Context<AppEnv>, cartId: string | null): Promise<CartDto> {
   const shipping = await shippingRules(c)
-  if (!cartId) return { lines: [], totals: priceCart({ lines: [], ...shipping }), itemCount: 0, hasIssues: false }
+  if (!cartId) return { lines: [], totals: priceCart({ lines: [], ...shipping }), itemCount: 0, hasIssues: false, coupon: null, couponIssue: null }
   const rows = await loadCartRows(c, cartId)
   const lines: CartLineDto[] = rows.map((r) => ({
     variantId: r.variantId, productSlug: r.productSlug, title: r.title, variantTitle: r.variantTitle, image: r.imageKeys[0] ?? null,
     unitPricePaise: r.price, quantity: r.quantity, issue: classify(r), maxQuantity: Math.min(MAX_LINE_QTY, Math.max(0, r.stock)),
   }))
-  const buyable = rows.filter((r) => classify(r) === null || classify(r) === "limited_stock")
-  const totals = priceCart({ lines: buyable.map((r) => ({ unitPricePaise: r.price, taxBps: r.taxBps, quantity: Math.min(r.quantity, r.stock) })), ...shipping })
-  return { lines, totals, itemCount: lines.reduce((n, l) => n + l.quantity, 0), hasIssues: lines.some((l) => l.issue !== null) }
+  const buyable = rows.filter((r) => classify(r) === null || classify(r) === "limited_stock").map((r) => ({ unitPricePaise: r.price, taxBps: r.taxBps, quantity: Math.min(r.quantity, r.stock) }))
+  const { applied, issue } = await couponFor(c, cartId, buyable.reduce((n, l) => n + l.unitPricePaise * l.quantity, 0))
+  const totals = priceCart({ lines: buyable, discountPaise: applied?.discountPaise ?? 0, ...shipping })
+  return {
+    lines, totals, itemCount: lines.reduce((n, l) => n + l.quantity, 0), hasIssues: lines.some((l) => l.issue !== null),
+    coupon: applied ? { code: applied.coupon.code, discountPaise: applied.discountPaise } : null, couponIssue: issue,
+  }
 }
 
 /** The variant must belong to this store, be live, and (without the variants flag) be the default. */

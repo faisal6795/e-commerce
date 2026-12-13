@@ -8,7 +8,7 @@ export const PASSWORD = "correct-horse-battery"
 
 export async function resetDb() {
   clearFlagCache()
-  for (const t of ["payment_events", "order_items", "orders", "cart_items", "carts", "addresses", "product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ["wishlist_items", "reviews", "coupons", "payment_events", "order_items", "orders", "cart_items", "carts", "addresses", "product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
 }
 
 export async function makeStore(slug: string, status: "active" | "suspended" = "active") {
@@ -140,4 +140,12 @@ export async function adminFor(storeId: string, email = `admin-${storeId.slice(0
 export const prod = (o: { title?: string; slug?: string; sku?: string; price?: number; compareAt?: number | null; stock?: number; categoryId?: string | null; imageKeys?: string[] } = {}) => ({
   title: o.title ?? "Test Product", slug: o.slug ?? "test-product", description: "A fine product", categoryId: o.categoryId ?? null, imageKeys: o.imageKeys ?? [], isFeatured: false,
   variant: { sku: o.sku ?? "SKU-1", pricePaise: o.price ?? 10000, compareAtPaise: o.compareAt ?? null, taxBps: 1800 }, stock: o.stock ?? 5,
+})
+
+export async function enable(storeId: string, ...keys: string[]) {
+  for (const key of keys) await env.DB.prepare("INSERT INTO store_feature_flags (store_id, key, enabled, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT (store_id, key) DO UPDATE SET enabled = 1").bind(storeId, key, Date.now()).run()
+  clearFlagCache()
+}
+export const coupon = (o: Partial<{ code: string; type: "percent" | "fixed"; value: number; minSubtotalPaise: number; maxUses: number | null; startsAt: number | null; expiresAt: number | null; isActive: boolean }> = {}) => ({
+  code: "SAVE10", type: "percent" as const, value: 10, minSubtotalPaise: 0, maxUses: null, startsAt: null, expiresAt: null, isActive: true, ...o,
 })

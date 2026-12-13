@@ -2,9 +2,9 @@ import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { MAX_SAVED_ADDRESSES, createOrderSchema, verifyPaymentSchema } from "@ecom/shared"
 import { requireCustomer, withStore } from "../auth/middleware"
-import { getDb, isCheckViolation, schema } from "../db"
+import { getDb, isCheckViolation, isCouponExhausted, schema } from "../db"
 import type { AppEnv } from "../env"
-import { classify, loadCartRows, resolveCart, shippingRules } from "../lib/cart"
+import { classify, couponFor, loadCartRows, resolveCart, shippingRules } from "../lib/cart"
 import { priceCart } from "@ecom/shared"
 import { body, fail } from "../lib/http"
 import { cancelPendingOrder, createPendingOrder, markPaid, OutOfStockError } from "../lib/orders"
@@ -27,7 +27,11 @@ checkout.post("/orders", body(createOrderSchema), async (c) => {
   if (rows.length === 0) return fail(c, 409, "empty_cart", "Your cart is empty")
   if (rows.some((r) => classify(r) !== null)) return fail(c, 409, "cart_issues", "Some items in your cart changed. Please review your cart.")
 
+  const subtotal = rows.reduce((n, r) => n + r.price * r.quantity, 0)
+  const { applied, issue } = await couponFor(c, cartId!, subtotal)
+  if (issue) return fail(c, 409, "coupon_invalid", issue)
   const totals = priceCart({
+    discountPaise: applied?.discountPaise ?? 0,
     lines: rows.map((r) => ({ unitPricePaise: r.price, taxBps: r.taxBps, quantity: r.quantity })),
     ...(await shippingRules(c)),
   })
@@ -42,8 +46,9 @@ checkout.post("/orders", body(createOrderSchema), async (c) => {
 
   let order: { id: string; number: number }
   try {
-    order = await createPendingOrder(c.env.DB, { storeId: store.id, customerId: customer.id, email: customer.email, rows, totals, address })
+    order = await createPendingOrder(c.env.DB, { storeId: store.id, customerId: customer.id, email: customer.email, rows, totals, address, coupon: applied ? { id: applied.coupon.id, code: applied.coupon.code } : null })
   } catch (e) {
+    if (isCouponExhausted(e)) return fail(c, 409, "coupon_invalid", "That code was just fully redeemed")
     if (isCheckViolation(e) || e instanceof OutOfStockError) return fail(c, 409, "out_of_stock", "Sorry, an item just sold out. Please review your cart.")
     throw e
   }

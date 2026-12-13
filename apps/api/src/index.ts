@@ -4,6 +4,7 @@ import type { AppEnv, Env } from "./env"
 import { expireStaleOrders } from "./lib/orders"
 import { purgeRateLimits } from "./lib/rate-limit"
 import { checkout } from "./routes/checkout"
+import { adminFeatures } from "./routes/admin-features"
 import { adminOps } from "./routes/admin-ops"
 import { adminCatalog } from "./routes/admin-catalog"
 import { account } from "./routes/account"
@@ -12,8 +13,10 @@ import { catalog } from "./routes/catalog"
 import { customerAuth } from "./routes/customer-auth"
 import { adminFlags, shopFlags } from "./routes/flags"
 import { media } from "./routes/media"
+import { reviews } from "./routes/reviews"
 import { staffAuth } from "./routes/staff-auth"
 import { webhooks } from "./routes/webhooks"
+import { wishlist } from "./routes/wishlist"
 import { superadmin } from "./routes/superadmin"
 
 export type { Env }
@@ -44,6 +47,9 @@ app.route("/media", media)
 app.route("/admin/flags", adminFlags)
 app.route("/admin", adminCatalog)
 app.route("/admin", adminOps)
+app.route("/admin", adminFeatures)
+app.route("/reviews", reviews)
+app.route("/wishlist", wishlist)
 
 app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found" } }, 404))
 app.onError((e, c) => {

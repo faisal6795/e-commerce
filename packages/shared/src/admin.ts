@@ -37,3 +37,25 @@ export type AdminProductRow = {
 export type AdminProductDetail = { id: string; status: ProductStatus; variantId: string; live: ProductDraft; draft: ProductDraft | null; effective: ProductDraft; stock: number; reserved: number }
 export type AdminCategoryRow = { id: string; status: "unpublished" | "live" | "changes"; name: string; slug: string; position: number; productCount: number; hasChanges: boolean }
 export type PublishResult = { published: string[]; skipped: { id: string; title: string; reason: string }[] }
+
+export const couponSchema = z
+  .object({
+    code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,30}$/, "3-30 letters, numbers, - or _"),
+    type: z.enum(["percent", "fixed"]),
+    value: z.number().int().min(1, "Enter a value"),
+    minSubtotalPaise: z.number().int().min(0).max(100_000_000),
+    maxUses: z.number().int().min(1).max(1_000_000).nullable(),
+    startsAt: z.number().int().nullable(),
+    expiresAt: z.number().int().nullable(),
+    isActive: z.boolean(),
+  })
+  .refine((c) => c.type !== "percent" || c.value <= 90, { message: "Percent discounts can be at most 90%", path: ["value"] })
+  .refine((c) => c.startsAt === null || c.expiresAt === null || c.expiresAt > c.startsAt, { message: "End date must be after the start date", path: ["expiresAt"] })
+export type CouponInput = z.infer<typeof couponSchema>
+export type CouponDto = CouponInput & { id: string; usedCount: number }
+
+export const applyCouponSchema = z.object({ code: z.string().trim().min(1).max(40) })
+export const reviewSchema = z.object({ productSlug: z.string().min(1).max(100), rating: z.number().int().min(1).max(5), title: z.string().trim().max(100).optional(), body: z.string().trim().max(2000).optional() })
+export const reviewStatusSchema = z.object({ status: z.enum(["approved", "rejected", "pending"]) })
+export type ReviewDto = { id: string; rating: number; title: string | null; body: string | null; author: string; isVerifiedBuyer: boolean; createdAt: number }
+export type ReviewSummary = { average: number; count: number; distribution: Record<1 | 2 | 3 | 4 | 5, number> }

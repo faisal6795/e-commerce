@@ -19,16 +19,16 @@ type OrderRow = {
  */
 export async function createPendingOrder(
   d1: D1Database,
-  p: { storeId: string; customerId: string; email: string; rows: CartRow[]; totals: PriceResult; address: AddressInput },
+  p: { storeId: string; customerId: string; email: string; rows: CartRow[]; totals: PriceResult; address: AddressInput; coupon?: { id: string; code: string } | null },
 ) {
   const id = crypto.randomUUID()
   const now = Date.now()
   const t = p.totals
   const stmts = [
     d1.prepare(
-      `INSERT INTO orders (id, store_id, number, customer_id, email, status, subtotal_paise, discount_paise, shipping_paise, tax_paise, total_paise, shipping_address, expires_at, created_at, updated_at)
-       VALUES (?1, ?2, (SELECT next_number FROM order_counters WHERE store_id = ?2), ?3, ?4, 'pending', ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12)`,
-    ).bind(id, p.storeId, p.customerId, p.email, t.subtotalPaise, t.discountPaise, t.shippingPaise, t.taxPaise, t.totalPaise, JSON.stringify(p.address), now + ORDER_TTL_MS, now),
+      `INSERT INTO orders (id, store_id, number, customer_id, email, status, subtotal_paise, discount_paise, shipping_paise, tax_paise, total_paise, shipping_address, expires_at, created_at, updated_at, coupon_code)
+       VALUES (?1, ?2, (SELECT next_number FROM order_counters WHERE store_id = ?2), ?3, ?4, 'pending', ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, ?13)`,
+    ).bind(id, p.storeId, p.customerId, p.email, t.subtotalPaise, t.discountPaise, t.shippingPaise, t.taxPaise, t.totalPaise, JSON.stringify(p.address), now + ORDER_TTL_MS, now, p.coupon?.code ?? null),
     d1.prepare("UPDATE order_counters SET next_number = next_number + 1 WHERE store_id = ?").bind(p.storeId),
     ...p.rows.map((r) =>
       d1
@@ -36,6 +36,8 @@ export async function createPendingOrder(
         .bind(crypto.randomUUID(), id, r.variantId, r.title, r.variantTitle, r.sku, r.imageKeys[0] ?? null, r.price, r.taxBps, r.quantity),
     ),
     ...p.rows.map((r) => d1.prepare("UPDATE product_variants SET stock = stock - ?, updated_at = ? WHERE id = ? AND store_id = ?").bind(r.quantity, now, r.variantId, p.storeId)),
+    // the coupons_cap trigger aborts this whole batch if the code is already fully used
+    ...(p.coupon ? [d1.prepare("UPDATE coupons SET used_count = used_count + 1 WHERE id = ? AND store_id = ?").bind(p.coupon.id, p.storeId)] : []),
   ]
   await d1.batch(stmts)
   const row = await d1.prepare("SELECT number FROM orders WHERE id = ?").bind(id).first<{ number: number }>()
@@ -61,6 +63,9 @@ export async function cancelPendingOrder(d1: D1Database, orderId: string): Promi
           .prepare("UPDATE product_variants SET stock = stock + ?1, updated_at = ?4 WHERE id = ?2 AND EXISTS (SELECT 1 FROM orders WHERE id = ?3 AND status = 'pending')")
           .bind(i.quantity, i.variant_id, orderId, now),
       ),
+    d1
+      .prepare("UPDATE coupons SET used_count = used_count - 1 WHERE used_count > 0 AND store_id = (SELECT store_id FROM orders WHERE id = ?1) AND code = (SELECT coupon_code FROM orders WHERE id = ?1) AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = 'pending')")
+      .bind(orderId),
     d1.prepare("UPDATE orders SET status = 'cancelled', updated_at = ?2 WHERE id = ?1 AND status = 'pending'").bind(orderId, now),
   ])
   return out[out.length - 1].meta.changes === 1
