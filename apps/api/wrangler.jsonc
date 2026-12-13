@@ -8,5 +8,6 @@
     { "binding": "DB", "database_name": "ecom", "database_id": "REPLACE_AFTER_d1_create", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "ecom-images" }],
+  "dev": { "port": 8791 },
   "triggers": { "crons": ["*/10 * * * *"] }
 }
