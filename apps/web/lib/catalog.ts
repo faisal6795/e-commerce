@@ -8,7 +8,7 @@ const API_URL = process.env.API_URL ?? "http://localhost:8791"
 /** Storefront reads: cached for a minute and tagged so Publish (phase 7) can revalidate instantly. */
 async function get<T>(path: string): Promise<T | null> {
   await connection() // never prerender at build time: the build must not depend on a live API
-  const res = await fetch(`${API_URL}/catalog${path}`, { headers: { "x-store-slug": STORE_SLUG }, next: { revalidate: 60, tags: ["catalog"] } })
+  const res = await fetch(`${API_URL}/catalog${path}`, { headers: { "x-store-slug": STORE_SLUG }, next: { revalidate: 60, tags: [`catalog:${STORE_SLUG}`] } })
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`Catalog request failed: ${res.status}`)
   return (await res.json()) as T
