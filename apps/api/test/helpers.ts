@@ -8,7 +8,7 @@ export const PASSWORD = "correct-horse-battery"
 
 export async function resetDb() {
   clearFlagCache()
-  for (const t of ["store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ["product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
 }
 
 export async function makeStore(slug: string, status: "active" | "suspended" = "active") {
@@ -65,4 +65,23 @@ export function captureEmails() {
     count: () => spy.mock.calls.filter((c) => String(c[0]).includes("[email:console]")).length,
     restore: () => spy.mockRestore(),
   }
+}
+
+export async function makeCategory(storeId: string, slug: string, published = true) {
+  const id = crypto.randomUUID()
+  await env.DB.prepare("INSERT INTO categories (id, store_id, slug, name, is_published, created_at, updated_at) VALUES (?,?,?,?,?,?,?)").bind(id, storeId, slug, `Cat ${slug}`, published ? 1 : 0, Date.now(), Date.now()).run()
+  return id
+}
+
+type ProductOpts = { title?: string; price?: number; compareAt?: number | null; stock?: number; published?: boolean; featured?: boolean; categoryId?: string | null; deleted?: boolean; at?: number; draft?: object; description?: string }
+export async function makeProduct(storeId: string, slug: string, o: ProductOpts = {}) {
+  const id = crypto.randomUUID()
+  const now = o.at ?? Date.now()
+  await env.DB.prepare(
+    "INSERT INTO products (id, store_id, slug, title, description, category_id, image_keys, is_published, is_featured, draft, published_at, deleted_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+  ).bind(id, storeId, slug, o.title ?? `Product ${slug}`, o.description ?? "", o.categoryId ?? null, "[]", o.published === false ? 0 : 1, o.featured ? 1 : 0, o.draft ? JSON.stringify(o.draft) : null, now, o.deleted ? now : null, now, now).run()
+  await env.DB.prepare(
+    "INSERT INTO product_variants (id, store_id, product_id, sku, title, options, price_paise, compare_at_paise, tax_bps, stock, is_default, position, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+  ).bind(crypto.randomUUID(), storeId, id, `SKU-${slug}`, "Default", "{}", o.price ?? 10000, o.compareAt ?? null, 1800, o.stock ?? 10, 1, 0, now, now).run()
+  return id
 }

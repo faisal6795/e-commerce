@@ -1,6 +1,7 @@
 import "server-only"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { STORE_SLUG } from "@/lib/api"
 
 const API_URL = process.env.API_URL ?? "http://localhost:8791"
 
@@ -9,7 +10,7 @@ export type StaffUser = { id: string; email: string; name: string; role: "supera
 /** Server-side call to the API, forwarding the visitor's cookies. */
 export async function serverApi<T>(path: string): Promise<{ status: number; data: T | null }> {
   const jar = await cookies()
-  const res = await fetch(`${API_URL}${path}`, { headers: { cookie: jar.toString() }, cache: "no-store" })
+  const res = await fetch(`${API_URL}${path}`, { headers: { cookie: jar.toString(), "x-store-slug": STORE_SLUG }, cache: "no-store" })
   return { status: res.status, data: res.ok ? ((await res.json()) as T) : null }
 }
 

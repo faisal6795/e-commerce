@@ -2,8 +2,10 @@ import { Hono } from "hono"
 import { secureHeaders } from "hono/secure-headers"
 import type { AppEnv, Env } from "./env"
 import { purgeRateLimits } from "./lib/rate-limit"
+import { catalog } from "./routes/catalog"
 import { customerAuth } from "./routes/customer-auth"
 import { adminFlags, shopFlags } from "./routes/flags"
+import { media } from "./routes/media"
 import { staffAuth } from "./routes/staff-auth"
 import { superadmin } from "./routes/superadmin"
 
@@ -26,6 +28,8 @@ app.route("/auth", customerAuth)
 app.route("/staff/auth", staffAuth)
 app.route("/superadmin", superadmin)
 app.route("/flags", shopFlags)
+app.route("/catalog", catalog)
+app.route("/media", media)
 app.route("/admin/flags", adminFlags)
 
 app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found" } }, 404))
