@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { STORE_NAME } from "@/lib/api"
 import { getCategories } from "@/lib/catalog"
 import { AccountLink } from "./account-link"
+import { CartLink } from "./cart-link"
 
 export async function SiteHeader() {
   const categories = await getCategories().catch(() => [])
@@ -17,6 +18,7 @@ export async function SiteHeader() {
           <Button type="submit" size="icon" variant="outline" aria-label="Search"><SearchIcon /></Button>
         </form>
         <AccountLink />
+        <CartLink />
       </div>
       {categories.length > 0 && (
         <nav aria-label="Categories" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">

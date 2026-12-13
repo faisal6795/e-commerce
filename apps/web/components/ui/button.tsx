@@ -45,10 +45,13 @@ function Button({
   size = "default",
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  // A link styled as a button must stay a link for assistive tech (Base UI would otherwise stamp role="button" on it).
+  const asLink = props.render !== undefined && props.nativeButton === false
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      {...(asLink ? { role: "link" } : {})}
       {...props}
     />
   )

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
+import { AddToCart } from "@/components/shop/add-to-cart"
 import { Price } from "@/components/shop/price"
 import { ProductGrid } from "@/components/shop/product-card"
 import { ProductImage, mediaUrl } from "@/components/shop/product-image"
@@ -56,11 +57,7 @@ export default async function ProductPage({ params }: Props) {
           <h1 className="text-2xl font-semibold md:text-3xl">{p.title}</h1>
           <Price pricePaise={def.pricePaise} compareAtPaise={def.compareAtPaise} size="lg" />
           <div><Badge variant={stock.variant}>{stock.label}</Badge></div>
-          {p.variants.length > 1 && (
-            <ul className="flex flex-wrap gap-2" aria-label="Options">
-              {p.variants.map((v) => <li key={v.id}><Badge variant="outline">{v.title}</Badge></li>)}
-            </ul>
-          )}
+          <AddToCart variants={p.variants} />
           <Separator />
           <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{p.description || "No description yet."}</p>
         </div>
