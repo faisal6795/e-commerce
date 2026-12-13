@@ -2,6 +2,7 @@ import { Hono } from "hono"
 import { secureHeaders } from "hono/secure-headers"
 import type { AppEnv, Env } from "./env"
 import { purgeRateLimits } from "./lib/rate-limit"
+import { cart } from "./routes/cart"
 import { catalog } from "./routes/catalog"
 import { customerAuth } from "./routes/customer-auth"
 import { adminFlags, shopFlags } from "./routes/flags"
@@ -29,6 +30,7 @@ app.route("/staff/auth", staffAuth)
 app.route("/superadmin", superadmin)
 app.route("/flags", shopFlags)
 app.route("/catalog", catalog)
+app.route("/cart", cart)
 app.route("/media", media)
 app.route("/admin/flags", adminFlags)
 

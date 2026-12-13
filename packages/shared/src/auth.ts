@@ -26,3 +26,6 @@ export const setStoreStatusSchema = z.object({ status: z.enum(["active", "suspen
 export type Role = "superadmin" | "admin" | "buyer"
 
 export const setFlagSchema = z.object({ enabled: z.boolean() })
+
+export const addToCartSchema = z.object({ variantId: z.string().min(10).max(64), quantity: z.number().int().min(1).max(10).default(1) })
+export const setQtySchema = z.object({ quantity: z.number().int().min(0).max(10) })

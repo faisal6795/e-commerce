@@ -8,6 +8,7 @@ import { getDb, isUniqueViolation, schema } from "../db"
 import type { AppEnv } from "../env"
 import { emails, sendEmail } from "../lib/email"
 import { body, clientIp, fail } from "../lib/http"
+import { mergeGuestCart } from "../lib/cart"
 import { limit } from "../lib/rate-limit"
 
 // Valid-format hash of a throwaway password: verified against when the email is unknown so timing does not reveal accounts.
@@ -37,6 +38,7 @@ customerAuth.post("/register", body(registerSchema), async (c) => {
       .returning()
     await sendVerification(c, store, db, user)
     setSessionCookie(c, "customer", await createSession(db, c.env.SESSION_SECRET, { type: "customer", id: user.id, storeId: store.id }))
+    await mergeGuestCart(c, user.id)
     return c.json({ user: view({ ...user, emailVerified: false }) }, 201)
   } catch (e) {
     if (isUniqueViolation(e)) return fail(c, 409, "email_taken", "An account with this email already exists. Try signing in.")
@@ -55,6 +57,7 @@ customerAuth.post("/login", body(loginSchema), async (c) => {
   if (!user || !ok) return fail(c, 401, "invalid_credentials", "Incorrect email or password")
   if (user.status !== "active") return fail(c, 403, "blocked", "This account has been disabled")
   setSessionCookie(c, "customer", await createSession(db, c.env.SESSION_SECRET, { type: "customer", id: user.id, storeId: store.id }))
+  await mergeGuestCart(c, user.id)
   return c.json({ user: view({ ...user, emailVerified: user.emailVerifiedAt !== null }) })
 })
 

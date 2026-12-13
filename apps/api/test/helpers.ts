@@ -8,7 +8,7 @@ export const PASSWORD = "correct-horse-battery"
 
 export async function resetDb() {
   clearFlagCache()
-  for (const t of ["product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ["cart_items", "carts", "product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
 }
 
 export async function makeStore(slug: string, status: "active" | "suspended" = "active") {
@@ -48,6 +48,7 @@ export function client(storeSlug?: string) {
     post: (p: string, b?: unknown) => call("POST", p, b ?? {}),
     patch: (p: string, b?: unknown) => call("PATCH", p, b ?? {}),
     put: (p: string, b?: unknown) => call("PUT", p, b ?? {}),
+    delete: (p: string) => call("DELETE", p),
     jar,
   }
 }
@@ -84,4 +85,11 @@ export async function makeProduct(storeId: string, slug: string, o: ProductOpts 
     "INSERT INTO product_variants (id, store_id, product_id, sku, title, options, price_paise, compare_at_paise, tax_bps, stock, is_default, position, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
   ).bind(crypto.randomUUID(), storeId, id, `SKU-${slug}`, "Default", "{}", o.price ?? 10000, o.compareAt ?? null, 1800, o.stock ?? 10, 1, 0, now, now).run()
   return id
+}
+
+export async function variantOf(productId: string) {
+  return (await env.DB.prepare("SELECT id FROM product_variants WHERE product_id = ? AND is_default = 1").bind(productId).first<{ id: string }>())!.id
+}
+export async function registerBuyer(c: ReturnType<typeof client>, email: string) {
+  return c.post("/auth/register", { name: "Buyer", email, password: PASSWORD })
 }
