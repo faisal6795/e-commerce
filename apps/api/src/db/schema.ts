@@ -366,3 +366,11 @@ export const rateLimits = sqliteTable("rate_limits", {
   windowStart: integer("window_start").notNull(),
   count: integer("count").notNull(),
 })
+
+/** Homepage layout (flag: homepage_builder). Same draft/publish model as the catalog. */
+export const homeConfig = sqliteTable("home_config", {
+  storeId: text("store_id").primaryKey().references(() => stores.id, { onDelete: "cascade" }),
+  live: text("live", { mode: "json" }),
+  draft: text("draft", { mode: "json" }),
+  updatedAt: updatedAt(),
+})

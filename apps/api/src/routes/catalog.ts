@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
-import { PAGE_SIZE, SORTS, type CategoryDto, type PagedDto, type ProductCardDto, type ProductDetailDto, type VariantDto } from "@ecom/shared"
+import { DEFAULT_HOME, homeConfigSchema, PAGE_SIZE, SORTS, type CategoryDto, type PagedDto, type ProductCardDto, type ProductDetailDto, type VariantDto } from "@ecom/shared"
 import { withStore } from "../auth/middleware"
 import { getDb, schema } from "../db"
 import type { AppEnv } from "../env"
@@ -61,7 +61,13 @@ catalog.get("/home", async (c) => {
     cards(c.env.DB, and(live(store.id), eq(P.isFeatured, true)), [desc(P.publishedAt), asc(P.id)], 8),
     cards(c.env.DB, live(store.id), [desc(P.publishedAt), asc(P.id)], 8),
   ])
-  return c.json({ categories, featured: featured.map(toCard), newest: newest.map(toCard) })
+  let layout = DEFAULT_HOME(store.name)
+  if ((await loadFlags(c.env.DB, store.id)).homepage_builder) {
+    const row = await c.env.DB.prepare("SELECT live FROM home_config WHERE store_id = ?").bind(store.id).first<{ live: string | null }>()
+    const p = row?.live ? homeConfigSchema.safeParse(JSON.parse(row.live)) : null
+    if (p?.success) layout = p.data
+  }
+  return c.json({ categories, featured: featured.map(toCard), newest: newest.map(toCard), layout })
 })
 
 const listQuery = z.object({

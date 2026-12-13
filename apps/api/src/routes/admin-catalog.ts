@@ -156,6 +156,8 @@ adminCatalog.get("/pending", async (c) => {
       return { kind: "product" as const, id: p.id, title: effectiveOf(p).title, isNew: !p.isPublished, fields }
     }),
   ]
+  const homeDraft = await c.env.DB.prepare("SELECT 1 AS x FROM home_config WHERE store_id = ? AND draft IS NOT NULL").bind(store.id).first()
+  if (homeDraft) items.push({ kind: "home" as never, id: "home", title: "Homepage", isNew: false, fields: ["layout"] })
   return c.json({ items })
 })
 

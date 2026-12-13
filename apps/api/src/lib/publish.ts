@@ -137,11 +137,14 @@ export async function publishCatalog(d1: D1Database, storeId: string, only: { pr
     else okProducts.push(p)
   }
 
-  const stmts: { id: string; kind: "category" | "product"; run: D1PreparedStatement[] }[] = [
+  // Homepage layout (only has a draft when the homepage_builder feature is used)
+  const home = (only === null) ? await d1.prepare("SELECT draft FROM home_config WHERE store_id = ? AND draft IS NOT NULL").bind(storeId).first<{ draft: string }>() : null
+  const stmts: { id: string; kind: "category" | "product" | "home"; run: D1PreparedStatement[] }[] = [
+    ...(home ? [{ id: "home", kind: "home" as const, run: [d1.prepare("UPDATE home_config SET live = draft, draft = NULL, updated_at = ?2 WHERE store_id = ?1 AND draft = ?3").bind(storeId, now, home.draft)] }] : []),
     ...catOk.map((c) => ({ id: c.id, kind: "category" as const, run: [publishCategoryStatement(d1, storeId, { id: c.id, draftText: c.draftText }, now)] })),
     ...okProducts.map((p) => ({ id: p.id, kind: "product" as const, run: publishProductStatements(d1, storeId, { id: p.id, draftText: p.draftText }, now) })),
   ]
-  const titleOf = new Map<string, string>([...categories.map((c) => [c.id, c.name] as const), ...products.map((p) => [p.id, p.title] as const)])
+  const titleOf = new Map<string, string>([["home", "Homepage"], ...categories.map((c) => [c.id, c.name] as const), ...products.map((p) => [p.id, p.title] as const)])
   for (let i = 0; i < stmts.length; i += 20) {
     const chunk = stmts.slice(i, i + 20)
     const out = await d1.batch(chunk.flatMap((s) => s.run))

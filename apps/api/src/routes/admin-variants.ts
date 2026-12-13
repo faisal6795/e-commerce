@@ -12,7 +12,7 @@ import { audit, revalidateStorefront } from "../lib/revalidate"
  * so new ones start with stock 0 (shown as sold out) until the admin adds stock.
  */
 export const adminVariants = new Hono<AppEnv>()
-adminVariants.use("*", requireStaff("admin"), adminStore, requireFlag("product_variants"))
+const gate = [requireStaff("admin"), adminStore, requireFlag("product_variants")] as const // per route: a wildcard here would also gate every admin route mounted after this router
 
 type Row = { id: string; title: string; options: string; sku: string; price_paise: number; compare_at_paise: number | null; tax_bps: number; stock: number; low_stock_threshold: number; is_default: number }
 const dto = (r: Row): AdminVariantDto => ({ id: r.id, title: r.title, options: JSON.parse(r.options || "{}"), sku: r.sku, pricePaise: r.price_paise, compareAtPaise: r.compare_at_paise, taxBps: r.tax_bps, stock: r.stock, lowStockThreshold: r.low_stock_threshold, isDefault: r.is_default === 1 })
@@ -20,9 +20,9 @@ const ownProduct = (c: Parameters<typeof adminStore>[0], id: string) => c.env.DB
 const list = async (c: Parameters<typeof adminStore>[0], productId: string) =>
   (await c.env.DB.prepare("SELECT * FROM product_variants WHERE product_id = ? AND store_id = ? ORDER BY is_default DESC, position, created_at").bind(productId, c.get("store").id).all<Row>()).results.map(dto)
 
-adminVariants.get("/products/:id/variants", async (c) => ((await ownProduct(c, c.req.param("id"))) ? c.json({ variants: await list(c, c.req.param("id")) }) : fail(c, 404, "not_found", "Product not found")))
+adminVariants.get("/products/:id/variants", ...gate, async (c) => ((await ownProduct(c, c.req.param("id"))) ? c.json({ variants: await list(c, c.req.param("id")) }) : fail(c, 404, "not_found", "Product not found")))
 
-adminVariants.post("/products/:id/variants", body(createVariantSchema), async (c) => {
+adminVariants.post("/products/:id/variants", ...gate, body(createVariantSchema), async (c) => {
   if (!(await ownProduct(c, c.req.param("id")))) return fail(c, 404, "not_found", "Product not found")
   const d = c.req.valid("json")
   const now = Date.now()
@@ -40,7 +40,7 @@ adminVariants.post("/products/:id/variants", body(createVariantSchema), async (c
   return c.json({ variants: await list(c, c.req.param("id")) }, 201)
 })
 
-adminVariants.put("/variants/:id", body(variantSchema), async (c) => {
+adminVariants.put("/variants/:id", ...gate, body(variantSchema), async (c) => {
   const v = await c.env.DB.prepare("SELECT product_id, is_default FROM product_variants WHERE id = ? AND store_id = ?").bind(c.req.param("id"), c.get("store").id).first<{ product_id: string; is_default: number }>()
   if (!v) return fail(c, 404, "not_found", "Variant not found")
   if (v.is_default) return fail(c, 400, "default_variant", "The main variant is edited on the product page")
@@ -56,7 +56,7 @@ adminVariants.put("/variants/:id", body(variantSchema), async (c) => {
   return c.json({ variants: await list(c, v.product_id) })
 })
 
-adminVariants.post("/variants/:id/stock", async (c) => {
+adminVariants.post("/variants/:id/stock", ...gate, async (c) => {
   const delta = Number(((await c.req.json().catch(() => ({}))) as { delta?: unknown }).delta)
   if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 1_000_000) return fail(c, 400, "invalid_input", "Enter a non-zero whole number")
   const v = await c.env.DB.prepare("SELECT product_id FROM product_variants WHERE id = ? AND store_id = ?").bind(c.req.param("id"), c.get("store").id).first<{ product_id: string }>()
@@ -68,7 +68,7 @@ adminVariants.post("/variants/:id/stock", async (c) => {
   return c.json({ variants: await list(c, v.product_id) })
 })
 
-adminVariants.delete("/variants/:id", async (c) => {
+adminVariants.delete("/variants/:id", ...gate, async (c) => {
   const v = await c.env.DB.prepare("SELECT product_id, is_default FROM product_variants WHERE id = ? AND store_id = ?").bind(c.req.param("id"), c.get("store").id).first<{ product_id: string; is_default: number }>()
   if (!v) return fail(c, 404, "not_found", "Variant not found")
   if (v.is_default) return fail(c, 400, "default_variant", "The main variant can't be removed")

@@ -10,7 +10,7 @@ export const PASSWORD = "correct-horse-battery"
 export async function resetDb() {
   rzpSeq = 0
   clearFlagCache()
-  for (const t of ["wishlist_items", "reviews", "coupons", "payment_events", "order_items", "orders", "cart_items", "carts", "addresses", "product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ["home_config", "wishlist_items", "reviews", "coupons", "payment_events", "order_items", "orders", "cart_items", "carts", "addresses", "product_variants", "products", "categories", "store_feature_flags", "audit_log", "rate_limits", "auth_tokens", "sessions", "customers", "staff", "order_counters", "stores"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
 }
 
 export async function makeStore(slug: string, status: "active" | "suspended" = "active") {

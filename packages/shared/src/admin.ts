@@ -71,3 +71,21 @@ export const variantSchema = z.object({
 })
 export const createVariantSchema = variantSchema.extend({ stock: z.number().int().min(0).max(1_000_000) })
 export type AdminVariantDto = { id: string; title: string; options: Record<string, string>; sku: string; pricePaise: number; compareAtPaise: number | null; taxBps: number; stock: number; lowStockThreshold: number; isDefault: boolean }
+
+export const SECTION_TYPES = ["categories", "featured", "new"] as const
+export const homeConfigSchema = z.object({
+  announcement: z.string().trim().max(160),
+  hero: z.object({
+    title: z.string().trim().min(2, "Enter a headline").max(120),
+    subtitle: z.string().trim().max(240),
+    ctaLabel: z.string().trim().min(1).max(30),
+    ctaHref: z.string().trim().regex(/^\/(?!\/)[A-Za-z0-9\-._~/?=&%#]*$/, "Use a path on your store, like /products"),
+  }),
+  sections: z.array(z.object({ type: z.enum(SECTION_TYPES), visible: z.boolean() })).length(3).refine((s) => new Set(s.map((x) => x.type)).size === 3, "Each section once"),
+})
+export type HomeConfig = z.infer<typeof homeConfigSchema>
+export const DEFAULT_HOME = (storeName: string): HomeConfig => ({
+  announcement: "",
+  hero: { title: `Everyday essentials from ${storeName}`, subtitle: "Quality products at fair prices, delivered to your door.", ctaLabel: "Shop all products", ctaHref: "/products" },
+  sections: [{ type: "categories", visible: true }, { type: "featured", visible: true }, { type: "new", visible: true }],
+})
